@@ -1,0 +1,43 @@
+@namespace OmniFlow.Ui.Components
+@inject ToastService ToastService
+@implements IDisposable
+
+<OToast @ref="_toast" 
+        IsVisible="@_isVisible" 
+        Title="@_title" 
+        Message="@_message" 
+        Variant="@_variant"
+        IsVisibleChanged="@((v) => _isVisible = v)" />
+
+@code {
+    private OToast? _toast;
+    private bool _isVisible;
+    private string? _title;
+    private string? _message;
+    private OToast.ToastVariant _variant = OToast.ToastVariant.Info;
+
+    protected override void OnInitialized()
+    {
+        ToastService.OnShow += ShowToast;
+    }
+
+    private void ShowToast(ToastMessage message)
+    {
+        _title = message.Title;
+        _message = message.Message;
+        _variant = message.Type switch
+        {
+            ToastType.Success => OToast.ToastVariant.Success,
+            ToastType.Error => OToast.ToastVariant.Danger,
+            ToastType.Warning => OToast.ToastVariant.Warning,
+            _ => OToast.ToastVariant.Info
+        };
+        _isVisible = true;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ToastService.OnShow -= ShowToast;
+    }
+}

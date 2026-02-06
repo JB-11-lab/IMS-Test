@@ -1,0 +1,46 @@
+﻿@using Radzen.Blazor
+@rendermode InteractiveServer
+
+<RadzenPanelMenu Style="width: 100%; border: none;">
+    <RadzenPanelMenuItem Text="Dashboard" Path="/" Icon="dashboard" Click="@(() => OnFolderClick("Dashboard"))" />
+    <RadzenPanelMenuItem Text="Produktdaten-Stamm" Path="/products" Icon="list_alt"
+        Click="@(() => OnFolderClick("Produktdaten"))" />
+
+    <RadzenPanelMenuItem Text="Logistik-Workflows" Icon="settings_input_antenna"
+        Expanded="@(expandedGroup == "Workflows")" ExpandedChanged="@(val => OnFolderExpanded("Workflows", val))">
+        <RadzenPanelMenuItem Text="Wareneingang" Path="/methode_1" Icon="login" />
+        <RadzenPanelMenuItem Text="Buchung" Path="/methode_2" Icon="swap_horiz" />
+    </RadzenPanelMenuItem>
+
+    <RadzenPanelMenuItem Text="Stammdaten" Icon="storage" Expanded="@(expandedGroup == "Stammdaten")"
+        ExpandedChanged="@(val => OnFolderExpanded("Stammdaten", val))">
+        <RadzenPanelMenuItem Text="Produkt anlegen" Path="/add_product" Icon="add_box" />
+        <RadzenPanelMenuItem Text="QR-Testcenter" Path="/test_codes" Icon="qr_code" />
+    </RadzenPanelMenuItem>
+
+    <RadzenPanelMenuItem Text="System" Icon="settings" Class="rz-mt-auto" Expanded="@(expandedGroup == "System")"
+        ExpandedChanged="@(val => OnFolderExpanded("System", val))">
+        <RadzenPanelMenuItem Text="Datenbank Status" Icon="lan" />
+    </RadzenPanelMenuItem>
+</RadzenPanelMenu>
+
+@code {
+    private string expandedGroup = "";
+
+    private void OnFolderExpanded(string group, bool expanded)
+    {
+        if (expanded)
+        {
+            expandedGroup = group;
+        }
+        else if (expandedGroup == group)
+        {
+            expandedGroup = "";
+        }
+    }
+
+    private void OnFolderClick(string group)
+    {
+        expandedGroup = group;
+    }
+}

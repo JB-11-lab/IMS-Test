@@ -1,0 +1,32 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div class="flex items-center gap-3">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                <span class="material-icons text-primary">@Icon</span>
+            </div>
+        }
+        <div>
+            <h1 class="text-xl font-semibold text-white">@Title</h1>
+            @if (!string.IsNullOrEmpty(Subtitle))
+            {
+                <p class="text-sm text-white/50">@Subtitle</p>
+            }
+        </div>
+    </div>
+    @if (Actions != null)
+    {
+        <div class="flex items-center gap-3">
+            @Actions
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

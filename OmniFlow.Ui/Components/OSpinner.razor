@@ -1,0 +1,41 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="@ComputedClass" @attributes="AdditionalAttributes">
+    <div class="spinner @SizeClass"></div>
+    @if (!string.IsNullOrEmpty(Text))
+    {
+        <span class="text-white/70">@Text</span>
+    }
+</div>
+
+@code {
+    /// <summary>Loading text</summary>
+    [Parameter] public string? Text { get; set; }
+    
+    /// <summary>Spinner size</summary>
+    [Parameter] public SpinnerSize Size { get; set; } = SpinnerSize.Medium;
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ComputedClass => $"flex items-center gap-3 {Class}".Trim();
+    
+    private string SizeClass => Size switch
+    {
+        SpinnerSize.Small => "w-4 h-4",
+        SpinnerSize.Medium => "w-6 h-6",
+        SpinnerSize.Large => "w-12 h-12",
+        _ => "w-6 h-6"
+    };
+    
+    public enum SpinnerSize
+    {
+        Small,
+        Medium,
+        Large
+    }
+}

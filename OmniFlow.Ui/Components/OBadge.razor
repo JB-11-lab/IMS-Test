@@ -1,0 +1,69 @@
+@namespace OmniFlow.Ui.Components
+
+<span class="@ComputedClass" @attributes="AdditionalAttributes">
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        <span class="material-icons text-xs">@Icon</span>
+    }
+    @Text
+    @ChildContent
+</span>
+
+@code {
+    /// <summary>Badge text</summary>
+    [Parameter] public string? Text { get; set; }
+    
+    /// <summary>Material icon name</summary>
+    [Parameter] public string? Icon { get; set; }
+    
+    /// <summary>Badge variant</summary>
+    [Parameter] public BadgeVariant Variant { get; set; } = BadgeVariant.Secondary;
+    
+    /// <summary>Badge size</summary>
+    [Parameter] public BadgeSize Size { get; set; } = BadgeSize.Default;
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Child content</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ComputedClass => $"badge {VariantClass} {SizeClass} {Class}".Trim();
+    
+    private string VariantClass => Variant switch
+    {
+        BadgeVariant.Success => "badge-success",
+        BadgeVariant.Danger => "badge-danger",
+        BadgeVariant.Warning => "badge-warning",
+        BadgeVariant.Info => "badge-info",
+        BadgeVariant.Purple => "badge-purple",
+        BadgeVariant.Secondary => "badge-secondary",
+        _ => "badge-secondary"
+    };
+    
+    private string SizeClass => Size switch
+    {
+        BadgeSize.Small => "text-xs",
+        _ => ""
+    };
+    
+    public enum BadgeVariant
+    {
+        Success,
+        Danger,
+        Warning,
+        Info,
+        Purple,
+        Secondary
+    }
+    
+    public enum BadgeSize
+    {
+        Default,
+        Small
+    }
+}

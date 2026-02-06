@@ -1,0 +1,134 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="@ComputedClass" @onclick="HandleClick" @attributes="AdditionalAttributes">
+    @if (HeaderContent != null || !string.IsNullOrEmpty(Title))
+    {
+        <div class="@HeaderClass">
+            @if (HeaderContent != null)
+            {
+                @HeaderContent
+            }
+            else if (!string.IsNullOrEmpty(Title))
+            {
+                <div class="flex items-center gap-3">
+                    @if (!string.IsNullOrEmpty(Icon))
+                    {
+                        <div class="w-10 h-10 rounded-lg @IconBgClass flex items-center justify-center">
+                            <span class="material-icons @IconColorClass">@Icon</span>
+                        </div>
+                    }
+                    <h3 class="text-lg font-semibold text-white">@Title</h3>
+                </div>
+            }
+        </div>
+    }
+    
+    <div class="@BodyClass">
+        @ChildContent
+    </div>
+    
+    @if (FooterContent != null)
+    {
+        <div class="@FooterClass">
+            @FooterContent
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Card title</summary>
+    [Parameter] public string? Title { get; set; }
+    
+    /// <summary>Material icon name</summary>
+    [Parameter] public string? Icon { get; set; }
+    
+    /// <summary>Icon color variant</summary>
+    [Parameter] public CardIconVariant IconVariant { get; set; } = CardIconVariant.Purple;
+    
+    /// <summary>Card variant (Glass or Static)</summary>
+    [Parameter] public CardVariant Variant { get; set; } = CardVariant.Static;
+    
+    /// <summary>Custom header content</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    
+    /// <summary>Main content</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Footer content</summary>
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Click event callback</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+    
+    /// <summary>Padding enabled</summary>
+    [Parameter] public bool NoPadding { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ComputedClass => $"{BaseClass} {Class}".Trim();
+    
+    private string BaseClass => Variant switch
+    {
+        CardVariant.Glass => "glass-card rounded-xl overflow-hidden",
+        CardVariant.Static => "glass-card-static rounded-xl overflow-hidden",
+        CardVariant.Fieldset => "fieldset",
+        _ => "glass-card-static rounded-xl overflow-hidden"
+    };
+    
+    private string HeaderClass => Variant == CardVariant.Fieldset 
+        ? "fieldset-header flex items-center gap-2" 
+        : "p-4 border-b border-white/10";
+    
+    private string BodyClass => NoPadding ? "" : (Variant == CardVariant.Fieldset ? "" : "p-4");
+    
+    private string FooterClass => "p-4 border-t border-white/10 bg-black/20";
+    
+    private string IconBgClass => IconVariant switch
+    {
+        CardIconVariant.Purple => "bg-accent/20",
+        CardIconVariant.Blue => "bg-blue-500/20",
+        CardIconVariant.Green => "bg-green-500/20",
+        CardIconVariant.Yellow => "bg-yellow-500/20",
+        CardIconVariant.Red => "bg-red-500/20",
+        _ => "bg-accent/20"
+    };
+    
+    private string IconColorClass => IconVariant switch
+    {
+        CardIconVariant.Purple => "text-accent",
+        CardIconVariant.Blue => "text-blue-400",
+        CardIconVariant.Green => "text-green-400",
+        CardIconVariant.Yellow => "text-yellow-400",
+        CardIconVariant.Red => "text-red-400",
+        _ => "text-accent"
+    };
+    
+    public enum CardVariant
+    {
+        Glass,
+        Static,
+        Fieldset
+    }
+    
+    public enum CardIconVariant
+    {
+        Purple,
+        Blue,
+        Green,
+        Yellow,
+        Red
+    }
+    
+    private async Task HandleClick()
+    {
+        if (OnClick.HasDelegate)
+        {
+            await OnClick.InvokeAsync();
+        }
+    }
+}

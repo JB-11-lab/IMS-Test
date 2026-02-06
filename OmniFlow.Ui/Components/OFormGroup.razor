@@ -1,0 +1,29 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="@ComputedClass">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="block text-sm text-white/60 mb-1.5">
+            @Label
+            @if (Required)
+            {
+                <span class="text-red-400 ml-0.5">*</span>
+            }
+        </label>
+    }
+    @ChildContent
+    @if (!string.IsNullOrEmpty(HelperText))
+    {
+        <p class="text-xs text-white/40 mt-1">@HelperText</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    
+    private string ComputedClass => Class ?? "";
+}

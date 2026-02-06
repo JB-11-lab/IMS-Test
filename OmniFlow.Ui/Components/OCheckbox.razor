@@ -1,0 +1,50 @@
+@namespace OmniFlow.Ui.Components
+
+<label class="@ComputedClass">
+    <input type="checkbox"
+           checked="@Value"
+           disabled="@Disabled"
+           class="checkbox-accent"
+           @onchange="HandleChange"
+           @attributes="AdditionalAttributes" />
+    
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <span class="@LabelClass">@Label</span>
+    }
+    @ChildContent
+</label>
+
+@code {
+    /// <summary>Checkbox label</summary>
+    [Parameter] public string? Label { get; set; }
+    
+    /// <summary>Checked state</summary>
+    [Parameter] public bool Value { get; set; }
+    
+    /// <summary>Value changed callback</summary>
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+    
+    /// <summary>Disabled state</summary>
+    [Parameter] public bool Disabled { get; set; }
+    
+    /// <summary>Child content (alternative to Label)</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ComputedClass => $"flex items-center gap-2 cursor-pointer {Class}".Trim();
+    
+    private string LabelClass => Disabled ? "text-white/40" : "text-white/80";
+    
+    private async Task HandleChange(ChangeEventArgs e)
+    {
+        Value = (bool)(e.Value ?? false);
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

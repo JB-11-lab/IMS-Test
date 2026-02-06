@@ -1,0 +1,22 @@
+### Projektstatus: Presentationsfähig (Gespeichert am 27.01.2026)
+
+Dieser Snapshot enthält den stabilen Bootstrap-Stand des Projekts. 
+Sollte der User "presentationsfähig" erwähnen, werden folgende Dateien aus diesem Ordner wiederhergestellt:
+
+#### Dateiliste für Wiederherstellung:
+- `QRTest.csproj`
+- `Program.cs`
+- `Components/App.razor`
+- `Components/Pages/Home.razor`
+- `Components/Pages/AddProduct.razor`
+- `Components/Pages/TestCodes.razor`
+- `Components/Pages/Methode1.razor`
+- `Components/Pages/Methode2.razor`
+- `Services/ScannerService.cs`
+
+#### Besonderheiten:
+- Reines Bootstrap 5 Design.
+- Dynamische Formulare in AddProduct.
+- Blur-Effekt bei QR-Codes im TestCenter.
+- L01 Hochlager mit 404 Positionen (A-H).
+- Fixierte Tabellen-Logik für BsonDocuments.

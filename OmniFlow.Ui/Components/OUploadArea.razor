@@ -1,0 +1,103 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="upload-area @(IsDragOver ? "dragover" : "") @Class"
+     @ondragover="HandleDragOver"
+     @ondragover:preventDefault="true"
+     @ondragleave="HandleDragLeave"
+     @ondrop="HandleDrop"
+     @ondrop:preventDefault="true"
+     @onclick="HandleClick"
+     @attributes="AdditionalAttributes">
+    
+    @if (ChildContent != null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <input type="file" 
+               @ref="_fileInput"
+               multiple="@Multiple"
+               accept="@Accept"
+               class="hidden"
+               @onchange="HandleFileSelected" />
+        
+        <span class="material-icons text-4xl text-white/30 mb-3">@Icon</span>
+        <p class="text-white/60">@Text</p>
+        <p class="text-sm text-white/40 mt-1">@SubText</p>
+    }
+</div>
+
+@code {
+    /// <summary>Main text</summary>
+    [Parameter] public string Text { get; set; } = "Dateien hier ablegen";
+    
+    /// <summary>Sub text</summary>
+    [Parameter] public string SubText { get; set; } = "(oder klicken zum Auswählen)";
+    
+    /// <summary>Icon</summary>
+    [Parameter] public string Icon { get; set; } = "cloud_upload";
+    
+    /// <summary>Allow multiple files</summary>
+    [Parameter] public bool Multiple { get; set; } = true;
+    
+    /// <summary>Accepted file types</summary>
+    [Parameter] public string? Accept { get; set; }
+    
+    /// <summary>External drag over state</summary>
+    [Parameter] public bool IsDragOver { get; set; }
+    
+    /// <summary>Drag over callback</summary>
+    [Parameter] public EventCallback OnDragOver { get; set; }
+    
+    /// <summary>Drag leave callback</summary>
+    [Parameter] public EventCallback OnDragLeave { get; set; }
+    
+    /// <summary>Drop callback</summary>
+    [Parameter] public EventCallback OnDrop { get; set; }
+    
+    /// <summary>Click callback</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+    
+    /// <summary>File selected callback</summary>
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnFilesSelected { get; set; }
+    
+    /// <summary>Custom content</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private ElementReference _fileInput;
+    
+    private async Task HandleDragOver()
+    {
+        await OnDragOver.InvokeAsync();
+    }
+    
+    private async Task HandleDragLeave()
+    {
+        await OnDragLeave.InvokeAsync();
+    }
+    
+    private async Task HandleDrop()
+    {
+        await OnDrop.InvokeAsync();
+    }
+    
+    private async Task HandleClick()
+    {
+        await OnClick.InvokeAsync();
+    }
+    
+    private async Task HandleFileSelected(ChangeEventArgs e)
+    {
+        // Note: For proper file handling in Blazor Server, 
+        // you'd need InputFile component or JS interop
+        // This is a simplified version
+    }
+}

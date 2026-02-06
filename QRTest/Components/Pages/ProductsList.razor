@@ -1,0 +1,598 @@
+@page "/products"
+@page "/products/{InitialProductId}"
+@using QRTest.Services
+@using MongoDB.Bson
+@using Radzen
+@using Radzen.Blazor
+@inject ScannerService ScannerService
+@inject NavigationManager NavigationManager
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>IMS | Produktstamm</PageTitle>
+
+<style>
+    .rz-grid-table {
+        width: unset !important;
+        min-width: 100%;
+    }
+
+    .edit-input {
+        width: 100%;
+        border: 1px solid var(--rz-primary);
+        background: var(--rz-base-900);
+        color: white;
+        padding: 2px 4px;
+        border-radius: 4px;
+    }
+</style>
+
+<PageTitle>IMS | Produktstamm</PageTitle>
+
+<style>
+    .rz-grid-table {
+        width: unset !important;
+        min-width: 100%;
+    }
+
+    .edit-input {
+        width: 100%;
+        border: 2px solid var(--rz-primary);
+        background: white;
+        color: black;
+        padding: 4px 8px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Radzen Grid Custom Appearance */
+    .custom-product-grid .rz-datatable-thead th {
+        background: #f8fafc !important;
+        /* slate-50 */
+        border-bottom: 2px solid #e2e8f0 !important;
+        /* slate-200 */
+        padding: 1.5rem 1rem !important;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: #64748b;
+        /* slate-500 */
+    }
+
+    .custom-product-grid .rz-data-row td {
+        padding: 1rem !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        /* slate-100 */
+    }
+</style>
+
+<div class="px-4 py-8 md:px-8 space-y-8 animate-fade-in">
+    <!-- Header with Gradient and Glass Effect -->
+    <div
+        class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+            <div class="absolute top-10 right-20 w-32 h-32 bg-indigo-500 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-10 left-20 w-40 h-40 bg-violet-600 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="relative z-10 flex items-center gap-6">
+            <div class="p-4 bg-indigo-600 rounded-3xl shadow-lg shadow-indigo-500/40">
+                <RadzenIcon Icon="inventory_2" Style="font-size: 2.5rem; color: white;" />
+            </div>
+            <div>
+                <h1 class="text-3xl font-black text-white tracking-tight leading-none">
+                    Produkt <span class="text-indigo-400">Stamm</span>
+                </h1>
+                <p class="text-slate-400 font-medium mt-1">Zentrale Verwaltung & Bestandsübersicht</p>
+            </div>
+        </div>
+
+        <div class="relative z-10 flex flex-wrap justify-center gap-3">
+            @if (!string.IsNullOrEmpty(AssignCode))
+            {
+                <div
+                    class="flex items-center gap-2 px-4 py-2 bg-rose-500/20 border border-rose-500/50 rounded-2xl text-rose-300 text-sm font-bold animate-pulse">
+                    <RadzenIcon Icon="link" />
+                    <span>Zuweisung aktiv: @AssignCode</span>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(InitialProductId))
+            {
+                <div
+                    class="flex items-center gap-2 px-4 py-2 bg-amber-500/20 border border-amber-500/50 rounded-2xl text-amber-300 text-sm font-bold">
+                    <RadzenIcon Icon="filter_alt" />
+                    <span>Filter: @InitialProductId</span>
+                    <button @onclick='() => NavigationManager.NavigateTo("/products")'
+                        class="ml-2 hover:text-white underline decoration-amber-500/50">Aufheben</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Main Grid Container -->
+    <div
+        class="bg-white dark:bg-slate-900/50 backdrop-blur-md rounded-[2.5rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+        <!-- Slik & Simple Filter Bar -->
+        <div
+            class="px-8 py-4 border-b border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/20 backdrop-blur-sm flex flex-wrap items-center gap-6">
+            <div class="flex items-center gap-3">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Filtern nach:</span>
+                <RadzenDropDown @bind-Value="FilterType" Data="@TypeOptions" Placeholder="Alle Arten"
+                    Style="width: 180px; border-radius: 12px;" Change="@(() => { FilterSpec = null; })" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(FilterType) && FilterType != "Alle")
+            {
+                <div class="flex items-center gap-3 animate-slide-right">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                        @(FilterType == "Hülle" ? "Hüllen-Format" : "Format"):
+                    </span>
+                    <RadzenDropDown @bind-Value="FilterSpec" Data="@SpecOptions" Placeholder="Alle Werte"
+                        Style="width: 220px; border-radius: 12px;" AllowClear="true" />
+                </div>
+            }
+
+            <div class="ml-auto flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-[10px] font-black uppercase tracking-tighter text-slate-400 leading-none">Total
+                        gefiltert</p>
+                    <p class="text-xl font-black text-slate-800 dark:text-white">@DisplayProducts.Count()</p>
+                </div>
+            </div>
+        </div>
+
+        <RadzenDataGrid @ref="grid" Data="@DisplayProducts" TItem="BsonDocument" AllowSorting="true"
+            AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+            Style="height: calc(100vh - 420px);" Class="custom-product-grid rz-border-radius-0"
+            CellClick="@OnCellClick">
+            <Columns>
+                <!-- ID -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="ID" Width="100px" Frozen="true"
+                    Property='@("ProductId")'>
+                    <Template Context="p">
+                        <span
+                            class="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg font-mono font-bold text-slate-700 dark:text-slate-300 text-xs">@p.GetValue("ProductId").AsString</span>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Art -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Art" Width="120px" Property='@("Art")'>
+                    <Template Context="p">
+                        <span
+                            class="px-2 py-1 rounded-md bg-indigo-50 text-indigo-600 text-[10px] font-black uppercase tracking-widest border border-indigo-100">@p.GetValue("Art",
+                                                        "-").AsString</span>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Bezeichnung -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Bezeichnung" Width="280px"
+                    Property='@("ProductName")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "ProductName")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="font-black text-slate-800 dark:text-white">@p.GetValue("ProductName",
+                                                            "-").AsString</span>
+                                                }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Kunde -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Kunde" Width="180px" Property='@("Kunde")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Kunde")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">@p.GetValue("Kunde",
+                                                            "-").AsString</span>
+                                                }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Lieferant -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Lieferant" Width="180px" Property='@("Lieferant")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Lieferant")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-sm font-semibold text-slate-500">@p.GetValue("Lieferant", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Epal -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Epal" Width="80px" Property='@("Epal")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Epal")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="font-bold">@p.GetValue("Epal", "-").ToString()</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Oberfläche -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Oberfl." Width="120px" Property='@("Oberfläche")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Oberfläche")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Oberfläche", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Grammatur -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Gramm." Width="100px" Property='@("Grammatur")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Grammatur")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Grammatur", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Format -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Format" Width="150px" Property='@("Format")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Format")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs font-bold">@p.GetValue("Format", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Laufrichtung -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Laufr." Width="100px" Property='@("Laufrichtung")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Laufrichtung")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Laufrichtung", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Rollenbreite -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Rollenbr." Width="120px" Property='@("Rollenbreite")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Rollenbreite")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Rollenbreite", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Menge -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Menge" Width="100px" TextAlign="TextAlign.Right">
+                    <Template Context="p">
+                        <span
+                            class="text-lg font-black text-emerald-600 dark:text-emerald-400">@GetTotalQty(p.GetValue("ProductId").AsString)</span>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Mindest Menge -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Min. Menge" Width="120px" TextAlign="TextAlign.Right"
+                    Property='@("Mindest Menge")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Mindest Menge")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-sm font-bold text-rose-500">@p.GetValue("Mindest Menge", 0).ToString()</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Hüllen Format -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Hüllen Format" Width="180px"
+                    Property='@("Hüllen Format")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Hüllen Format")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Hüllen Format", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Fenster -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Fenst." Width="80px" Property='@("Fenster")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Fenster")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Fenster", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Eigenschaft -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Eigenschaf." Width="150px"
+                    Property='@("Eigenschaft")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Eigenschaft")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Eigenschaft", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Verpackungsformat -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Verpackungsformat" Width="180px"
+                    Property='@("Verpackungsformat")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Verpackungsformat")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Verpackungsformat", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Boden / Deckel -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Bod./Deck." Width="150px"
+                    Property='@("Boden / Deckel")'>
+                    <Template Context="p">
+                        @if (editingId == p.GetValue("ProductId").AsString && editingField == "Boden / Deckel")
+                        {
+                            <input class="edit-input" @bind="editValue" @onblur="@(async () => await SaveEdit())"
+                                @onkeypress="@(async e => { if (e.Key == "Enter") await SaveEdit(); })" autofocus />
+                        }
+                        else
+                        {
+                            <span class="text-xs">@p.GetValue("Boden / Deckel", "-").AsString</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Platz -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Platz" Width="180px">
+                    <Template Context="p">
+                        @{
+                            var pid = p.GetValue("ProductId").AsString;
+                            var locs = AllShelves.Where(s => !s.GetValue("ProductId").IsBsonNull &&
+                            s.GetValue("ProductId").AsString == pid)
+                            .Select(s => s.GetValue("LagerpositionsId").AsString);
+                        }
+                        <div class="flex flex-wrap gap-1">
+                            @foreach (var loc in locs)
+                            {
+                                <span
+                                    class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded-md text-[10px] font-black border border-indigo-100 dark:border-indigo-900/50">@loc</span>
+                            }
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Zuweisen Button (nur wenn AssignCode aktiv) -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Aktion" Width="140px" TextAlign="TextAlign.Center"
+                    Sortable="false" Visible="@(!string.IsNullOrEmpty(AssignCode))">
+                    <Template Context="p">
+                        <RadzenButton Icon="link" Text="Zuweisen" ButtonStyle="ButtonStyle.Primary"
+                            Size="ButtonSize.Small" Class="!rounded-xl shadow-md h-10"
+                            Click="@(async () => await FinalizeEanAssignment(p.GetValue("ProductId").AsString, p.GetValue("ProductName").AsString))" />
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <!-- Inventur -->
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Inventur" Width="130px" TextAlign="TextAlign.Right">
+                    <Template Context="p">
+                        <div class="flex flex-col items-end">
+                            <span class="text-xs font-bold text-slate-500">@p.GetValue("letzte Inventur",
+                                                                DateTime.Now).ToLocalTime().ToString("dd.MM.yyyy")</span>
+                            <RadzenIcon Icon="event" Style="font-size: 0.8rem; color: var(--rz-base-200);" />
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? InitialProductId { get; set; }
+    [SupplyParameterFromQuery] public string? AssignCode { get; set; }
+    private RadzenDataGrid<BsonDocument>? grid;
+    private List<BsonDocument> Products = new();
+    private List<BsonDocument> AllShelves = new();
+    private string? editingId;
+    private string? editingField;
+    private string editValue = "";
+
+    private string? FilterType;
+    private string? FilterSpec;
+
+    private List<string> TypeOptions => new List<string> { "Alle" }.Concat(Products.Select(p => p.GetValue("Art",
+    "-").AsString).Distinct()).ToList();
+
+    private List<string> SpecOptions
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(FilterType) || FilterType == "Alle") return new();
+            string fieldName = FilterType == "Hülle" ? "Hüllen Format" : "Format";
+            return Products.Where(p => p.GetValue("Art", "").AsString == FilterType)
+            .Select(p => p.GetValue(fieldName, "").AsString)
+            .Where(v => !string.IsNullOrEmpty(v))
+            .Distinct().OrderBy(v => v).ToList();
+        }
+    }
+
+    private IEnumerable<BsonDocument> DisplayProducts
+    {
+        get
+        {
+            var query = Products.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(InitialProductId))
+                query = query.Where(p => p.GetValue("ProductId").AsString == InitialProductId);
+
+            if (!string.IsNullOrEmpty(FilterType) && FilterType != "Alle")
+                query = query.Where(p => p.GetValue("Art").AsString == FilterType);
+
+            if (!string.IsNullOrEmpty(FilterSpec))
+            {
+                string fieldName = FilterType == "Hülle" ? "Hüllen Format" : "Format";
+                query = query.Where(p => p.GetValue(fieldName, "").AsString == FilterSpec);
+            }
+
+            return query.ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ScannerService.OnChange += OnScannerServiceChange;
+        await LoadData();
+    }
+
+    private void OnScannerServiceChange()
+    {
+        InvokeAsync(async () =>
+        {
+            await LoadData();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadData()
+    {
+        Products = await ScannerService.GetProductsAsync();
+        AllShelves = await ScannerService.GetShelfPositionsAsync();
+    }
+
+    private int GetTotalQty(string productId)
+    {
+        return AllShelves.Where(s => !s.GetValue("ProductId").IsBsonNull && s.GetValue("ProductId").AsString == productId)
+        .Sum(s => s.GetValue("Aktuelle Menge").AsInt32);
+    }
+
+    private void OnCellClick(DataGridCellMouseEventArgs<BsonDocument> args)
+    {
+        var colTitle = args.Column.Title;
+        if (colTitle == "ID" || colTitle == "Regalplatz" || colTitle == "Datum" || colTitle == "Menge") return;
+
+        editingId = args.Data.GetValue("ProductId").AsString;
+        editingField = colTitle switch
+        {
+            "Bezeichnung" => "ProductName",
+            "Art" => "Art",
+            "Lieferant" => "Lieferant",
+            "Kunde" => "Kunde",
+            "Epal" => "Epal",
+            "Oberfl." => "Oberfläche",
+            "Gramm." => "Grammatur",
+            "Format" => "Format",
+            "Laufr." => "Laufrichtung",
+            "Rollenbr." => "Rollenbreite",
+            "Hüllen Format" => "Hüllen Format",
+            "Fenst." => "Fenster",
+            "Eigenschaf." => "Eigenschaft",
+            "Verpackungsformat" => "Verpackungsformat",
+            "Bod./Deck." => "Boden / Deckel",
+            _ => null
+        };
+
+        if (editingField != null)
+        {
+            editValue = args.Data.GetValue(editingField, "").ToString() ?? "";
+        }
+    }
+
+    private async Task SaveEdit()
+    {
+        if (editingId != null && editingField != null)
+        {
+            BsonValue val;
+            if (editingField == "Epal")
+            {
+                if (int.TryParse(editValue, out int intVal)) val = intVal;
+                else val = 0;
+            }
+            else
+            {
+                val = editValue;
+            }
+
+            await ScannerService.UpdateProductFieldAsync(editingId, editingField, val);
+            editingId = null;
+            editingField = null;
+            await LoadData();
+        }
+    }
+
+    private async Task FinalizeEanAssignment(string pId, string pName)
+    {
+        if (!string.IsNullOrEmpty(AssignCode))
+        {
+            await ScannerService.AddEanMappingAsync(AssignCode, pId, pName);
+            NavigationManager.NavigateTo("/methode_1");
+        }
+    }
+
+    public void Dispose()
+    {
+        ScannerService.OnChange -= OnScannerServiceChange;
+    }
+}

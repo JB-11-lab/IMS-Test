@@ -1,0 +1,302 @@
+@namespace OmniFlow.Ui.Components
+@typeparam TItem
+
+<div class="@ComputedClass">
+    @* Header with search and actions *@
+    @if (HeaderContent != null || ShowSearch)
+    {
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div class="flex items-center gap-4">
+                @if (ShowSearch)
+                {
+                    <OInput IconLeft="search" 
+                            Placeholder="@SearchPlaceholder"
+                            Value="@SearchTerm"
+                            OnInput="HandleSearch"
+                            InputClass="w-80" />
+                }
+                @if (!string.IsNullOrEmpty(CountText))
+                {
+                    <span class="text-sm text-white/50">@CountText</span>
+                }
+            </div>
+            @HeaderContent
+        </div>
+    }
+    
+    @* Table *@
+    <div class="glass-card-static rounded-xl overflow-hidden">
+        <div class="overflow-auto max-h-[70vh]">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        @if (Selectable)
+                        {
+                            <th class="w-12"></th>
+                        }
+                        @if (Expandable)
+                        {
+                            <th class="w-12"></th>
+                        }
+                        @ColumnDefinitions
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (IsLoading)
+                    {
+                        <tr>
+                            <td colspan="@ColumnCount" class="text-center py-12">
+                                <OSpinner Text="Daten werden geladen..." Size="OSpinner.SpinnerSize.Medium" Class="justify-center" />
+                            </td>
+                        </tr>
+                    }
+                    else if (Items == null || !Items.Any())
+                    {
+                        <tr>
+                            <td colspan="@ColumnCount" class="text-center py-12 text-white/50">
+                                <span class="material-icons text-4xl mb-2 block">@EmptyIcon</span>
+                                @EmptyText
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Items)
+                        {
+                            var isSelected = SelectedItems?.Contains(item) ?? false;
+                            var isExpanded = ExpandedItems?.Contains(item) ?? false;
+                            
+                            <tr class="@(isSelected ? "selected" : "") hover:bg-white/5 transition-colors">
+                                @if (Selectable)
+                                {
+                                    <td class="w-12">
+                                        <input type="checkbox" 
+                                               checked="@isSelected"
+                                               @onchange="@(() => ToggleSelection(item))"
+                                               class="w-4 h-4 rounded" />
+                                    </td>
+                                }
+                                @if (Expandable)
+                                {
+                                    <td class="w-12">
+                                        <button class="btn-icon p-1" @onclick="@(() => ToggleExpanded(item))">
+                                            <span class="material-icons text-lg transition-transform @(isExpanded ? "rotate-180" : "")">
+                                                expand_more
+                                            </span>
+                                        </button>
+                                    </td>
+                                }
+                                @RowTemplate(item)
+                            </tr>
+                            
+                            @if (Expandable && isExpanded && ExpandedRowTemplate != null)
+                            {
+                                <tr class="bg-white/5">
+                                    <td colspan="@ColumnCount" class="p-4">
+                                        @ExpandedRowTemplate(item)
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        @* Pagination *@
+        @if (ShowPagination && TotalCount > 0)
+        {
+            <div class="flex items-center justify-between px-4 py-3 border-t border-white/10 bg-black/20">
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-white/60">Einträge pro Seite:</span>
+                    <select class="input-field py-1 px-2 w-20 text-sm" 
+                            value="@PageSize"
+                            @onchange="HandlePageSizeChange">
+                        @foreach (var size in PageSizeOptions)
+                        {
+                            <option value="@size">@size</option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <span class="text-sm text-white/60">
+                        Seite @CurrentPage von @TotalPages
+                        (insgesamt @TotalCount Einträge)
+                    </span>
+                    
+                    <OButton Variant="OButton.ButtonVariant.Icon" 
+                             Icon="first_page" 
+                             Disabled="@(CurrentPage <= 1)"
+                             OnClick="@(() => GoToPage(1))"
+                             Title="Erste Seite" />
+                    <OButton Variant="OButton.ButtonVariant.Icon" 
+                             Icon="chevron_left" 
+                             Disabled="@(CurrentPage <= 1)"
+                             OnClick="@(() => GoToPage(CurrentPage - 1))"
+                             Title="Vorherige Seite" />
+                    <OButton Variant="OButton.ButtonVariant.Icon" 
+                             Icon="chevron_right" 
+                             Disabled="@(CurrentPage >= TotalPages)"
+                             OnClick="@(() => GoToPage(CurrentPage + 1))"
+                             Title="Nächste Seite" />
+                    <OButton Variant="OButton.ButtonVariant.Icon" 
+                             Icon="last_page" 
+                             Disabled="@(CurrentPage >= TotalPages)"
+                             OnClick="@(() => GoToPage(TotalPages))"
+                             Title="Letzte Seite" />
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Data items</summary>
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+    
+    /// <summary>Total count for pagination</summary>
+    [Parameter] public int TotalCount { get; set; }
+    
+    /// <summary>Current page (1-based)</summary>
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    
+    /// <summary>Page size</summary>
+    [Parameter] public int PageSize { get; set; } = 30;
+    
+    /// <summary>Page size options</summary>
+    [Parameter] public int[] PageSizeOptions { get; set; } = { 30, 50, 100 };
+    
+    /// <summary>Show pagination</summary>
+    [Parameter] public bool ShowPagination { get; set; } = true;
+    
+    /// <summary>Page changed callback</summary>
+    [Parameter] public EventCallback<int> OnPageChange { get; set; }
+    
+    /// <summary>Page size changed callback</summary>
+    [Parameter] public EventCallback<int> OnPageSizeChange { get; set; }
+    
+    /// <summary>Show search box</summary>
+    [Parameter] public bool ShowSearch { get; set; }
+    
+    /// <summary>Search placeholder</summary>
+    [Parameter] public string SearchPlaceholder { get; set; } = "Suchen...";
+    
+    /// <summary>Current search term</summary>
+    [Parameter] public string? SearchTerm { get; set; }
+    
+    /// <summary>Search callback (debounced)</summary>
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+    
+    /// <summary>Search debounce delay in ms</summary>
+    [Parameter] public int SearchDebounce { get; set; } = 300;
+    
+    /// <summary>Count text (e.g., "42 Einträge")</summary>
+    [Parameter] public string? CountText { get; set; }
+    
+    /// <summary>Row selection enabled</summary>
+    [Parameter] public bool Selectable { get; set; }
+    
+    /// <summary>Selected items</summary>
+    [Parameter] public HashSet<TItem>? SelectedItems { get; set; }
+    
+    /// <summary>Selection changed callback</summary>
+    [Parameter] public EventCallback<HashSet<TItem>> SelectedItemsChanged { get; set; }
+    
+    /// <summary>Row expansion enabled</summary>
+    [Parameter] public bool Expandable { get; set; }
+    
+    /// <summary>Expanded items</summary>
+    [Parameter] public HashSet<TItem>? ExpandedItems { get; set; }
+    
+    /// <summary>Expansion changed callback</summary>
+    [Parameter] public EventCallback<HashSet<TItem>> ExpandedItemsChanged { get; set; }
+    
+    /// <summary>Column definitions (th elements)</summary>
+    [Parameter] public RenderFragment? ColumnDefinitions { get; set; }
+    
+    /// <summary>Row template (td elements)</summary>
+    [Parameter] public RenderFragment<TItem>? RowTemplate { get; set; }
+    
+    /// <summary>Expanded row template</summary>
+    [Parameter] public RenderFragment<TItem>? ExpandedRowTemplate { get; set; }
+    
+    /// <summary>Header content (right side)</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    
+    /// <summary>Loading state</summary>
+    [Parameter] public bool IsLoading { get; set; }
+    
+    /// <summary>Empty state text</summary>
+    [Parameter] public string EmptyText { get; set; } = "Keine Daten vorhanden";
+    
+    /// <summary>Empty state icon</summary>
+    [Parameter] public string EmptyIcon { get; set; } = "inbox";
+    
+    /// <summary>Number of columns (for colspan)</summary>
+    [Parameter] public int ColumnCount { get; set; } = 5;
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    private string ComputedClass => Class ?? "";
+    
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling((double)TotalCount / PageSize));
+    
+    private CancellationTokenSource? _searchDebounceToken;
+    
+    private async Task HandleSearch(string value)
+    {
+        _searchDebounceToken?.Cancel();
+        _searchDebounceToken = new CancellationTokenSource();
+        
+        try
+        {
+            await Task.Delay(SearchDebounce, _searchDebounceToken.Token);
+            SearchTerm = value;
+            await OnSearch.InvokeAsync(value);
+        }
+        catch (TaskCanceledException) { }
+    }
+    
+    private async Task GoToPage(int page)
+    {
+        if (page < 1 || page > TotalPages) return;
+        CurrentPage = page;
+        await OnPageChange.InvokeAsync(page);
+    }
+    
+    private async Task HandlePageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var size))
+        {
+            PageSize = size;
+            CurrentPage = 1;
+            await OnPageSizeChange.InvokeAsync(size);
+        }
+    }
+    
+    private async Task ToggleSelection(TItem item)
+    {
+        SelectedItems ??= new HashSet<TItem>();
+        
+        if (SelectedItems.Contains(item))
+            SelectedItems.Remove(item);
+        else
+            SelectedItems.Add(item);
+        
+        await SelectedItemsChanged.InvokeAsync(SelectedItems);
+    }
+    
+    private async Task ToggleExpanded(TItem item)
+    {
+        ExpandedItems ??= new HashSet<TItem>();
+        
+        if (ExpandedItems.Contains(item))
+            ExpandedItems.Remove(item);
+        else
+            ExpandedItems.Add(item);
+        
+        await ExpandedItemsChanged.InvokeAsync(ExpandedItems);
+    }
+}

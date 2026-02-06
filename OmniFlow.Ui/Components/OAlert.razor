@@ -1,0 +1,90 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="@ComputedClass" role="alert" @attributes="AdditionalAttributes">
+    <div class="flex items-start gap-3">
+        @if (ShowIcon)
+        {
+            <span class="material-icons flex-shrink-0">@IconName</span>
+        }
+        <div class="flex-1">
+            @if (!string.IsNullOrEmpty(Title))
+            {
+                <h4 class="font-semibold mb-1">@Title</h4>
+            }
+            @if (!string.IsNullOrEmpty(Message))
+            {
+                <p class="@(string.IsNullOrEmpty(Title) ? "" : "text-sm opacity-80")">@Message</p>
+            }
+            @ChildContent
+        </div>
+        @if (Dismissible)
+        {
+            <button class="flex-shrink-0 hover:opacity-80 transition-opacity" @onclick="Dismiss">
+                <span class="material-icons text-sm">close</span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Alert title (optional)</summary>
+    [Parameter] public string? Title { get; set; }
+    
+    /// <summary>Alert message</summary>
+    [Parameter] public string? Message { get; set; }
+    
+    /// <summary>Alert variant</summary>
+    [Parameter] public AlertVariant Variant { get; set; } = AlertVariant.Info;
+    
+    /// <summary>Show icon</summary>
+    [Parameter] public bool ShowIcon { get; set; } = true;
+    
+    /// <summary>Custom icon (overrides default)</summary>
+    [Parameter] public string? Icon { get; set; }
+    
+    /// <summary>Allow dismissing</summary>
+    [Parameter] public bool Dismissible { get; set; }
+    
+    /// <summary>Dismiss callback</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Child content</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ComputedClass => $"alert {VariantClass} {Class}".Trim();
+    
+    private string VariantClass => Variant switch
+    {
+        AlertVariant.Success => "alert-success",
+        AlertVariant.Danger => "alert-danger",
+        AlertVariant.Warning => "alert-warning",
+        AlertVariant.Info => "alert-info",
+        _ => "alert-info"
+    };
+    
+    private string IconName => Icon ?? Variant switch
+    {
+        AlertVariant.Success => "check_circle",
+        AlertVariant.Danger => "error",
+        AlertVariant.Warning => "warning",
+        AlertVariant.Info => "info",
+        _ => "info"
+    };
+    
+    private async Task Dismiss() => await OnDismiss.InvokeAsync();
+    
+    public enum AlertVariant
+    {
+        Success,
+        Danger,
+        Warning,
+        Info
+    }
+}

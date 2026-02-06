@@ -1,0 +1,35 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="flex flex-wrap gap-2 @Class">
+    @foreach (var option in Options)
+    {
+        var isActive = string.Equals(option.Value, Value);
+        <button type="button"
+                class="filter-chip @(isActive ? "active" : "")"
+                @onclick="@(() => OnSelect(option.Value))">
+            @if (!string.IsNullOrEmpty(option.Icon))
+            {
+                <span class="material-icons text-sm">@option.Icon</span>
+            }
+            <span>@option.Label</span>
+            @if (option.Count.HasValue)
+            {
+                <span class="filter-chip-count">@option.Count</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public List<FilterOption> Options { get; set; } = new();
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task OnSelect(string? value)
+    {
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    public record FilterOption(string Label, string? Value, string? Icon = null, int? Count = null);
+}

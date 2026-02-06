@@ -1,0 +1,68 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/standard-dark.css" />
+    <link rel="stylesheet" href="_content/OmniFlow.Ui/css/omniflow-ui.css" />
+
+    <link rel="stylesheet" href="QRTest.styles.css" />
+    <style>
+        :root {
+            --rz-sidebar-width: 280px;
+        }
+
+        /* Fix for Material Icons rendering text when loading or failing */
+        .material-icons {
+            font-family: 'Material Icons' !important;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            -moz-osx-font-smoothing: grayscale;
+            font-feature-settings: 'liga';
+        }
+
+        /* Layout fixes for the dark theme clash */
+        .rz-header {
+            z-index: 100 !important;
+        }
+
+        .rz-sidebar {
+            z-index: 90 !important;
+            top: var(--rz-header-height) !important;
+        }
+
+        .rz-body {
+            background-color: var(--rz-base-background-color) !important;
+        }
+
+        .rz-panel-menu-item-text {
+            font-family: 'Lato', sans-serif !important;
+        }
+    </style>
+    <ImportMap />
+    <link rel="icon" type="image/png" href="ims_logo.PNG" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="js/qrScanner.js"></script>
+    <div id="reader-hidden" style="display:none"></div>
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+</body>
+
+</html>

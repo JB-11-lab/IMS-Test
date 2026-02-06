@@ -1,0 +1,77 @@
+﻿@inherits LayoutComponentBase
+@using Radzen
+@using Radzen.Blazor
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<RadzenComponents />
+
+<RadzenLayout Style="grid-template-areas: 'rz-header rz-header' 'rz-sidebar rz-body';">
+    <RadzenHeader Style="width: 100vw;">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0" Class="rz-px-4 rz-py-2"
+            Style="background: var(--rz-base-900); border-bottom: 1px solid var(--rz-base-800); min-height: 64px;">
+            <!-- LINKER BEREICH -->
+            <div style="flex: 1; display: flex; align-items: center;">
+                <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
+            </div>
+            <!-- MITTLERER BEREICH -->
+            <div @onclick='() => NavigationManager.NavigateTo("/")'
+                style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex: 2;">
+                <img src="ims_logo.PNG" style="height: 32px; width: auto; border-radius: 4px;" alt="Logo" />
+                <RadzenLabel Text="OMNIS-IMS"
+                    Style="font-weight: 900; font-size: 1.6rem; letter-spacing: 1px; color: var(--rz-primary-light); white-space: nowrap; margin: 0;" />
+            </div>
+            <!-- RECHTER BEREICH -->
+            <div style="flex: 1; display: flex; align-items: center; justify-content: flex-end;">
+                <RadzenBadge Text="DEMO" BadgeStyle="BadgeStyle.Info" Variant="Variant.Flat"
+                    Class="rz-py-2 rz-px-3 d-none d-sm-block" />
+            </div>
+        </RadzenStack>
+    </RadzenHeader>
+    <RadzenSidebar @bind-Expanded="@sidebarExpanded"
+        Style="background: var(--rz-base-900); border-right: 1px solid var(--rz-base-800); width: 280px;">
+        <RadzenStack Gap="0" Class="rz-py-4">
+            <NavMenu />
+        </RadzenStack>
+    </RadzenSidebar>
+    <RadzenBody @onclick="OnBodyClick">
+        <div class="rz-p-2 rz-p-md-3">
+            @Body
+        </div>
+    </RadzenBody>
+    <RadzenFooter
+        Style="background: var(--rz-base-900); border-top: 1px solid var(--rz-base-800); padding: 0.5rem 1rem;">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween">
+            <RadzenText TextStyle="TextStyle.Caption" Class="rz-m-0">© 2026 IMS Management</RadzenText>
+            <RadzenText TextStyle="TextStyle.Caption" Class="rz-m-0">Responsive Dark Mode</RadzenText>
+        </RadzenStack>
+    </RadzenFooter>
+</RadzenLayout>
+
+@code {
+    bool sidebarExpanded = true;
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        sidebarExpanded = false;
+        StateHasChanged();
+    }
+
+    private void OnBodyClick()
+    {
+        if (sidebarExpanded)
+        {
+            sidebarExpanded = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

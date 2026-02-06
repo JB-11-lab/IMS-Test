@@ -1,0 +1,473 @@
+@page "/"
+@using QRTest.Services
+@using MongoDB.Bson
+@using Radzen
+@using Radzen.Blazor
+@inject ScannerService ScannerService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject NavigationManager NavigationManager
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>OMNIS | Dashboard</PageTitle>
+
+<div class="px-4 py-6 md:px-8 space-y-8 animate-fade-in">
+    
+    <!-- TOP ROW: Welcome -->
+    <div class="bg-gradient-to-r from-slate-900 to-indigo-900 -mx-4 md:-mx-8 -mt-8 mb-12 p-8 md:p-12 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-20 pointer-events-none">
+            <div class="absolute top-0 right-0 w-96 h-96 bg-indigo-500 rounded-full blur-[100px]"></div>
+            <div class="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500 rounded-full blur-[100px]"></div>
+        </div>
+        
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+                    Lager<span class="text-indigo-400">Dashboard</span>
+                </h1>
+                <p class="text-slate-400 font-medium mt-3 text-lg">Zentralisierte Bestandsverwaltung & Echtzeit-Monitoring</p>
+            </div>
+            
+            <!-- Filters moved inside the header area for a more integrated look -->
+            <div class="bg-white/5 backdrop-blur-xl border border-white/10 p-2 rounded-[2rem] flex flex-wrap items-center gap-2">
+                <div class="px-4 py-2">
+                     <span class="text-[10px] uppercase font-bold text-indigo-300 block mb-1">Standort</span>
+                     <RadzenDropDown @bind-Value="SelectedLagerId" Data="@LagerList" TextProperty="Name" ValueProperty="Id" 
+                                    Class="!bg-transparent !border-none !text-white !p-0 font-bold" Change="LoadData" />
+                </div>
+                <div class="h-10 w-px bg-white/10 hidden md:block"></div>
+                <div class="px-4 py-2">
+                    <span class="text-[10px] uppercase font-bold text-indigo-300 block mb-1">Status</span>
+                    <RadzenSelectBar @bind-Value="OccupancyFilter" TValue="string" Class="!bg-transparent">
+                        <Items>
+                            <RadzenSelectBarItem Text="Alle" Value='@("All")' />
+                            <RadzenSelectBarItem Text="Frei" Value='@("Empty")' />
+                            <RadzenSelectBarItem Text="Belegt" Value='@("Occupied")' />
+                        </Items>
+                    </RadzenSelectBar>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="relative max-w-2xl mx-auto -mt-20 mb-12 z-20">
+        <div class="bg-white dark:bg-slate-900 p-2 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 flex items-center">
+            <div class="flex-1 px-6">
+                <RadzenTextBox Placeholder="Platz ID oder Produkt suchen..." 
+                               @oninput="@(args => SearchTerm = args.Value?.ToString() ?? "")" 
+                               Class="w-full !border-none !bg-transparent !p-0 !h-12 !text-lg font-bold" />
+            </div>
+            <div class="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-500/30">
+                <RadzenIcon Icon="search" Style="color: white; font-size: 1.5rem;" />
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        
+        <!-- Stat Card 1: Total -->
+        <div class="group bg-gradient-to-br from-indigo-600 to-violet-700 p-6 rounded-3xl shadow-lg shadow-indigo-500/20 text-white relative overflow-hidden transition-all hover:scale-[1.02]">
+            <div class="relative z-10 flex justify-between items-start">
+                <div>
+                    <span class="text-indigo-100/70 text-sm font-bold uppercase tracking-widest">Gesamt-Kapazität</span>
+                    <h2 class="text-4xl font-black mt-1">@LagerPositions.Count</h2>
+                    <p class="text-xs text-indigo-100/50 mt-2 font-medium">Lagerplätze an @SelectedLagerName</p>
+                </div>
+                <div class="p-3 bg-white/10 rounded-2xl">
+                    <i class="material-icons text-white text-3xl">grid_view</i>
+                </div>
+            </div>
+            <!-- Decorative circle -->
+            <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors"></div>
+        </div>
+
+        <!-- Stat Card 2: Free -->
+        <div class="group bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-3xl shadow-lg shadow-emerald-500/20 text-white relative overflow-hidden transition-all hover:scale-[1.02]">
+            <div class="relative z-10 flex justify-between items-start">
+                <div>
+                    <span class="text-emerald-100/70 text-sm font-bold uppercase tracking-widest">Freie Plätze</span>
+                    <h2 class="text-4xl font-black mt-1">@LagerPositions.Count(s => s.GetValue("ProductId").IsBsonNull)</h2>
+                    <p class="text-xs text-emerald-100/50 mt-2 font-medium">Sofort belegbare Kapazität</p>
+                </div>
+                <div class="p-3 bg-white/10 rounded-2xl">
+                    <i class="material-icons text-white text-3xl">check_circle</i>
+                </div>
+            </div>
+            <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors"></div>
+        </div>
+
+        <!-- Stat Card 3: Occupied -->
+        <div class="group bg-gradient-to-br from-orange-500 to-amber-600 p-6 rounded-3xl shadow-lg shadow-orange-500/20 text-white relative overflow-hidden transition-all hover:scale-[1.02]">
+            <div class="relative z-10 flex justify-between items-start">
+                <div>
+                    <span class="text-orange-100/70 text-sm font-bold uppercase tracking-widest">Belegung</span>
+                    <h2 class="text-4xl font-black mt-1">@LagerPositions.Count(s => !s.GetValue("ProductId").IsBsonNull)</h2>
+                    <p class="text-xs text-orange-100/50 mt-2 font-medium">Aktuell gelagerte Produkte</p>
+                </div>
+                <div class="p-3 bg-white/10 rounded-2xl">
+                    <i class="material-icons text-white text-3xl">inventory_2</i>
+                </div>
+            </div>
+            <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors"></div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl flex items-center justify-center relative min-h-[200px]">
+             <RadzenChart Style="height: 180px; width: 180px;">
+                <RadzenDonutSeries Data="@OccupationData" CategoryProperty="Name" ValueProperty="Count" TItem="ChartDataItem">
+                    <TitleTemplate>
+                        <div class="rz-donut-content text-slate-800 dark:text-white font-black text-lg">
+                            @Math.Round((double)OccupationData[1].Count / Math.Max(1, LagerPositions.Count) * 100)%
+                        </div>
+                    </TitleTemplate>
+                </RadzenDonutSeries>
+            </RadzenChart>
+            <div class="ml-4">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">Auslastung</span>
+                <p class="text-slate-800 dark:text-white font-bold">@SelectedLagerName</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN GRID SECTION -->
+    <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800">
+        <div class="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
+                <span class="w-2 h-8 bg-indigo-600 rounded-full"></span>
+                Detaillierte Bestandsliste
+            </h3>
+            <RadzenButton Click="LoadData" Icon="sync" Text="Update" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text" />
+        </div>
+
+        <RadzenDataGrid Data="@FilteredShelves" TItem="BsonDocument" 
+                        AllowSorting="true" AllowVirtualization="true" 
+                        Style="height: calc(100vh - 580px); min-height: 450px; border: none;" 
+                        Class="rz-border-radius-0 custom-dashboard-grid"
+                        RowSelect="@OnRowSelect">
+            <Columns>
+                <RadzenDataGridColumn TItem="BsonDocument" Title="PLATZ" Width="140px">
+                    <Template Context="shelf">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
+                                <i class="material-icons text-indigo-600 text-sm">place</i>
+                            </div>
+                            <span class="font-black text-indigo-600 tracking-tight">@shelf.GetValue("LagerpositionsId").AsString</span>
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Title="PRODUKT / STATUS" Width="300px">
+                    <Template Context="shelf">
+                        @{
+                            var pId = shelf.GetValue("ProductId").IsBsonNull ? null : shelf.GetValue("ProductId").AsString;
+                        }
+                        @if (pId != null)
+                        {
+                            <div class="flex flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase">@GetProductType(pId)</span>
+                                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">@pId</span>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">@shelf.GetValue("Lagerpositions Koordinaten").AsString</span>
+                            </div>
+                        }
+                        else 
+                        { 
+                            <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-bold tracking-widest uppercase">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-300 mr-2"></span>
+                                Leer
+                            </span> 
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Title="BESTAND" TextAlign="TextAlign.Right" Width="120px">
+                    <Template Context="shelf">
+                        @{ var qty = shelf.GetValue("Aktuelle Menge").AsInt32; }
+                        <div class="flex flex-col items-end">
+                            <span class="text-lg font-black @(qty > 0 ? "text-slate-800 dark:text-white" : "text-slate-300")">@qty</span>
+                            <span class="text-[9px] uppercase font-bold text-slate-400">Einheiten</span>
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Title="Aktion" Width="100px" TextAlign="TextAlign.Center" Sortable="false">
+                    <Template Context="shelf">
+                        <RadzenButton Icon="more_vert" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" Click="@(() => OnRowSelect(shelf))" />
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+</div>
+
+<style>
+    .animate-fade-in { animation: fadeIn 0.6s ease-out; }
+    @@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .custom-dashboard-grid .rz-datatable-thead th {
+        background: transparent !important;
+        border-bottom: 2px solid var(--rz-base-100) !important;
+        padding: 1.5rem 1rem !important;
+    }
+    .custom-dashboard-grid .rz-data-row td {
+        padding: 1rem !important;
+        border-bottom: 1px solid var(--rz-base-100) !important;
+    }
+</style>
+
+@code {
+    private List<BsonDocument> AllShelves = new();
+    private List<BsonDocument> LagerPositions => SelectedLagerId == "ALL" 
+        ? AllShelves 
+        : AllShelves.Where(s => s.GetValue("REF Lager").AsString == SelectedLagerId).ToList();
+        
+    private List<BsonDocument> Products = new();
+    private List<LagerItem> LagerList = new();
+    private string SelectedLagerId = "ALL";
+    private string SelectedLagerName => SelectedLagerId == "ALL" ? "Alle Standorte" : (LagerList.FirstOrDefault(l => l.Id == SelectedLagerId)?.Name ?? "");
+    private string OccupancyFilter = "All";
+    private string SearchTerm = "";
+
+    // Hilfsvariablen für Dialoge
+    private int moveQty = 1;
+    private string targetSid = "";
+    private string sourceSid = "";
+    private int maxQty = 1;
+    private string? currentDialogTarget;
+    
+    private class LagerItem { public string Id { get; set; } = ""; public string Name { get; set; } = ""; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ScannerService.OnChange += OnScannerServiceChange;
+        await LoadData();
+    }
+
+    private void OnScannerServiceChange()
+    {
+        InvokeAsync(async () => {
+            await LoadData();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadData()
+    {
+        var lagers = await ScannerService.GetLagerAsync();
+        LagerList = new List<LagerItem> { new LagerItem { Id = "ALL", Name = "Alle Lager" } };
+        LagerList.AddRange(lagers.Select(l => new LagerItem { Id = l.GetValue("LagerId").AsString, Name = l.GetValue("Lager Name").AsString }));
+        AllShelves = await ScannerService.GetShelfPositionsAsync();
+        Products = await ScannerService.GetProductsAsync();
+    }
+
+    private IEnumerable<BsonDocument> FilteredShelves
+    {
+        get
+        {
+            var query = LagerPositions.AsEnumerable();
+            if (OccupancyFilter == "Empty") query = query.Where(s => s.GetValue("ProductId").IsBsonNull);
+            else if (OccupancyFilter == "Occupied") query = query.Where(s => !s.GetValue("ProductId").IsBsonNull);
+
+            if (!string.IsNullOrWhiteSpace(SearchTerm))
+            {
+                query = query.Where(s => {
+                    var id = s.GetValue("LagerpositionsId").AsString;
+                    var pId = s.GetValue("ProductId").IsBsonNull ? "" : s.GetValue("ProductId").AsString;
+                    var type = GetProductType(pId);
+                    return id.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) || 
+                           pId.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
+                           type.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase);
+                });
+            }
+            return query;
+        }
+    }
+
+    private async Task OnRowSelect(BsonDocument shelf)
+    {
+        if (!shelf.GetValue("ProductId").IsBsonNull) 
+            await OpenActionDialog(shelf);
+        else
+            await OpenEmptyPositionDialog(shelf);
+    }
+
+    private async Task OpenEmptyPositionDialog(BsonDocument shelf)
+    {
+        var sId = shelf.GetValue("LagerpositionsId").AsString;
+        await DialogService.OpenAsync($"Positionsverwaltung: {sId}", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText TextStyle="TextStyle.Subtitle1">Dieser Platz ist aktuell <b>leer</b>. Was möchten Sie tun?</RadzenText>
+                <RadzenStack Gap="0.5rem">
+                    <RadzenButton Text="Wareneingang (Scan)" Icon="login" ButtonStyle="ButtonStyle.Success" 
+                                  Click="@(() => { ds.Close(); NavigationManager.NavigateTo($"/methode_1?target={sId}"); })" />
+                    <RadzenButton Text="Buchung" Icon="swap_horiz" ButtonStyle="ButtonStyle.Primary" 
+                                  Click="@(() => { ds.Close(); NavigationManager.NavigateTo($"/methode_2?target={sId}"); })" />
+                    <RadzenButton Text="Artikel hierher umbuchen" Icon="move_to_inbox" ButtonStyle="ButtonStyle.Info" 
+                                  Click="@(async () => { ds.Close(); await OpenReverseMoveAction(sId); })" />
+                </RadzenStack>
+                <RadzenButton Text="Abbrechen" Click="@(() => ds.Close())" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" />
+            </RadzenStack>
+        );
+    }
+
+    private async Task OpenReverseMoveAction(string targetSId)
+    {
+        sourceSid = "";
+        moveQty = 0;
+        maxQty = 0;
+        currentDialogTarget = targetSId;
+
+        await DialogService.OpenAsync("Artikel hierher umziehen", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText TextStyle="TextStyle.Subtitle2" Class="rz-mb-2">Geben Sie an, von welchem Platz Ware <b>nach @targetSId</b> umgelagert werden soll:</RadzenText>
+                
+                <RadzenText TextStyle="TextStyle.Caption" Class="rz-mb-0">Quellplatz wählen (nur belegte Plätze)</RadzenText>
+                <RadzenDropDown @bind-Value="@sourceSid" 
+                                Data="@AllShelves.Where(s => !s.GetValue("ProductId").IsBsonNull).OrderBy(s => s.GetValue("LagerpositionsId").AsString)" 
+                                TValue="string" TextProperty='LagerpositionsId' ValueProperty='LagerpositionsId'
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" AllowFiltering="true" 
+                                Style="width: 100%; border-radius: 12px;" Placeholder="Platz suchen..." 
+                                Change="@(args => {
+                                    var shelf = AllShelves.FirstOrDefault(s => s.GetValue("LagerpositionsId").AsString == sourceSid);
+                                    if(shelf != null) {
+                                        maxQty = shelf.GetValue("Aktuelle Menge").AsInt32;
+                                        moveQty = maxQty;
+                                    }
+                                    ds.Refresh();
+                                })">
+                    <Template Context="item">
+                        @{ var shelf = (BsonDocument)item; }
+                        <div class="flex justify-between items-center w-full gap-4">
+                            <span class="font-bold text-indigo-600">@shelf.GetValue("LagerpositionsId").AsString</span>
+                            <div class="flex flex-col items-end">
+                                <span class="text-xs font-semibold text-slate-700">@shelf.GetValue("ProductId").AsString</span>
+                                <span class="text-[10px] text-slate-400">@shelf.GetValue("Aktuelle Menge").AsInt32 Einheiten</span>
+                            </div>
+                        </div>
+                    </Template>
+                </RadzenDropDown>
+                
+                @if(!string.IsNullOrEmpty(sourceSid))
+                {
+                    <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <RadzenText TextStyle="TextStyle.Caption">Übertragungsmenge festlegen</RadzenText>
+                        <RadzenNumeric TValue="int" @bind-Value="@moveQty" Min="1" Max="@maxQty" Style="width: 100%;" />
+                        <RadzenText TextStyle="TextStyle.Overline" Class="rz-text-align-right rz-display-block">Maximal @maxQty verfügbar</RadzenText>
+                    </div>
+                }
+                
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.End" Class="rz-mt-4">
+                    <RadzenButton Text="Abbrechen" Click="() => ds.Close()" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" />
+                    <RadzenButton Text="Ware hierher umziehen" Icon="move_to_inbox" 
+                                  Disabled="@(string.IsNullOrEmpty(sourceSid))"
+                                  Click="@(async () => {
+                                      var msg = await ScannerService.MoveStockAsync(sourceSid, targetSId, moveQty);
+                                      ds.Close();
+                                      NotificationService.Notify(msg == "Erfolg" ? NotificationSeverity.Success : NotificationSeverity.Error, "Umlagerung", msg);
+                                      await LoadData();
+                                  })" ButtonStyle="ButtonStyle.Primary" />
+                </RadzenStack>
+            </RadzenStack>
+        );
+    }
+
+    private async Task OpenActionDialog(BsonDocument shelf)
+    {
+        var sId = shelf.GetValue("LagerpositionsId").AsString;
+        var pId = shelf.GetValue("ProductId").AsString;
+        var curQty = shelf.GetValue("Aktuelle Menge").AsInt32;
+
+        await DialogService.OpenAsync($"Positionsverwaltung: {sId}", ds => 
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+                    <RadzenText TextStyle="TextStyle.Subtitle1">Ware: <b>@pId</b> (@GetProductType(pId))</RadzenText>
+                    <RadzenButton Icon="contact_page" Text="Details" ButtonStyle="ButtonStyle.Info" Size="ButtonSize.Small" Click="@(() => { ds.Close(); NavigationManager.NavigateTo($"/products/{pId}"); })" />
+                </RadzenStack>
+                <RadzenStack Gap="0.5rem">
+                    <RadzenButton Text="Bestand Zubuchen (+)" Icon="add_circle" ButtonStyle="ButtonStyle.Success" Click="@(async () => { ds.Close(); await OpenQuickAction(sId, pId, 1); })" />
+                    <RadzenButton Text="Bestand Entnehmen (-)" Icon="remove_circle" ButtonStyle="ButtonStyle.Warning" Click="@(async () => { ds.Close(); await OpenQuickAction(sId, pId, -1); })" />
+                    <RadzenButton Text="An anderen Platz umbuchen" Icon="swap_horiz" ButtonStyle="ButtonStyle.Primary" Click="@(async () => { ds.Close(); await OpenMoveAction(sId, pId, curQty); })" />
+                </RadzenStack>
+                <RadzenButton Text="Abbrechen" Click="@(() => ds.Close())" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" />
+            </RadzenStack>
+        );
+    }
+
+    private async Task OpenQuickAction(string sId, string pId, int direction)
+    {
+        int tempQty = 1;
+        await DialogService.OpenAsync($"Bestand {(direction == 1 ? "erhöhen" : "verringern")}", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText>Menge für Platz <b>@sId</b>:</RadzenText>
+                <RadzenNumeric TValue="int" @bind-Value="@tempQty" Min="1" Style="width: 100%;" />
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.End">
+                    <RadzenButton Text="Abbrechen" Click="() => ds.Close()" ButtonStyle="ButtonStyle.Light" />
+                    <RadzenButton Text="Bestätigen" Click="@(async () => {
+                        var msg = await ScannerService.UpdateStockAsync(sId, pId, tempQty * direction, "DASHBOARD");
+                        ds.Close();
+                        DialogService.Close(); // Positionsverwaltung schließen
+                        NotificationService.Notify(msg == "Erfolg" ? NotificationSeverity.Success : NotificationSeverity.Error, "Bestand-Update", msg);
+                    })" ButtonStyle="ButtonStyle.Primary" />
+                </RadzenStack>
+            </RadzenStack>
+        );
+    }
+
+    private async Task OpenMoveAction(string sId, string pId, int maxQtyIn)
+    {
+        targetSid = "";
+        moveQty = maxQtyIn;
+        maxQty = maxQtyIn;
+
+        await DialogService.OpenAsync("Produkt umbuchen", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText TextStyle="TextStyle.Subtitle2">Wohin soll die Ware von <b>@sId</b> verschoben werden?</RadzenText>
+                
+                <RadzenText TextStyle="TextStyle.Caption" Class="rz-mb-0">Zielplatz wählen (nur freie Plätze)</RadzenText>
+                <RadzenDropDown @bind-Value="@targetSid" 
+                                Data="@AllShelves.Where(s => s.GetValue("ProductId").IsBsonNull || s.GetValue("ProductId").AsString == pId).Select(s => s.GetValue("LagerpositionsId").AsString).Where(id => id != sId).OrderBy(id => id)" 
+                                TValue="string" 
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" AllowFiltering="true" 
+                                Style="width: 100%; border-radius: 12px;" Placeholder="Zielplatz suchen..." 
+                                Change="@(() => ds.Refresh())" />
+                
+                <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <RadzenText TextStyle="TextStyle.Caption">Menge festlegen (max. @maxQtyIn)</RadzenText>
+                    <RadzenNumeric TValue="int" @bind-Value="@moveQty" Min="1" Max="@maxQtyIn" Style="width: 100%;" />
+                </div>
+                
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.End" Class="rz-mt-4">
+                    <RadzenButton Text="Abbrechen" Click="() => ds.Close()" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" />
+                    <RadzenButton Text="Umbuchung bestätigen" 
+                                  Disabled="@(string.IsNullOrEmpty(targetSid))"
+                                  Click="@(async () => {
+                                      var msg = await ScannerService.MoveStockAsync(sId, targetSid, moveQty);
+                                      ds.Close();
+                                      DialogService.Close(); // Positionsverwaltung schließen
+                                      NotificationService.Notify(msg == "Erfolg" ? NotificationSeverity.Success : NotificationSeverity.Error, "Umbuchung", msg);
+                                      await LoadData();
+                                  })" ButtonStyle="ButtonStyle.Primary" />
+                </RadzenStack>
+            </RadzenStack>
+        );
+    }
+
+    private string GetProductType(string productId)
+    {
+        if (string.IsNullOrEmpty(productId)) return "-";
+        var prod = Products.FirstOrDefault(p => p.GetValue("ProductId").AsString == productId);
+        return prod?.GetValue("Typ / Art", "-").AsString ?? "-";
+    }
+
+    private class ChartDataItem { public string Name { get; set; } = ""; public int Count { get; set; } }
+    private List<ChartDataItem> OccupationData => new() {
+        new ChartDataItem { Name = "Frei", Count = LagerPositions.Count(s => s.GetValue("ProductId").IsBsonNull) },
+        new ChartDataItem { Name = "Belegt", Count = LagerPositions.Count(s => !s.GetValue("ProductId").IsBsonNull) }
+    };
+
+    public void Dispose() { ScannerService.OnChange -= OnScannerServiceChange; }
+}

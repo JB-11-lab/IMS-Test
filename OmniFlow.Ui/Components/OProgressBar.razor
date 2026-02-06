@@ -1,0 +1,50 @@
+@namespace OmniFlow.Ui.Components
+
+<div class="@ComputedContainerClass">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <div class="flex items-center justify-between mb-1.5">
+            <span class="text-sm text-white/60">@Label</span>
+            @if (ShowPercentage)
+            {
+                <span class="text-sm text-white/80">@Value%</span>
+            }
+        </div>
+    }
+    <div class="w-full bg-white/10 rounded-full overflow-hidden @SizeClass">
+        <div class="@VariantClass h-full rounded-full transition-all duration-300 ease-out"
+             style="width: @Value%">
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Value { get; set; } = 0;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool ShowPercentage { get; set; } = true;
+    [Parameter] public ProgressSize Size { get; set; } = ProgressSize.Medium;
+    [Parameter] public ProgressVariant Variant { get; set; } = ProgressVariant.Primary;
+    [Parameter] public string? Class { get; set; }
+    
+    public enum ProgressSize { Small, Medium, Large }
+    public enum ProgressVariant { Primary, Success, Warning, Danger }
+    
+    private string ComputedContainerClass => Class ?? "";
+    
+    private string SizeClass => Size switch
+    {
+        ProgressSize.Small => "h-1",
+        ProgressSize.Medium => "h-2",
+        ProgressSize.Large => "h-3",
+        _ => "h-2"
+    };
+    
+    private string VariantClass => Variant switch
+    {
+        ProgressVariant.Primary => "progress-bar-accent",
+        ProgressVariant.Success => "bg-gradient-to-r from-green-500 to-green-600",
+        ProgressVariant.Warning => "bg-gradient-to-r from-yellow-500 to-yellow-600",
+        ProgressVariant.Danger => "bg-gradient-to-r from-red-500 to-red-600",
+        _ => "progress-bar-accent"
+    };
+}

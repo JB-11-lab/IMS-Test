@@ -1,0 +1,407 @@
+@page "/methode_2"
+@using QRTest.Services
+@using MongoDB.Bson
+@using Radzen
+@using Radzen.Blazor
+@inject IJSRuntime JSRuntime
+@inject ScannerService ScannerService
+@inject NavigationManager NavigationManager
+@inject NotificationService NotificationService
+@inject DialogService DialogService
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>IMS | Buchung</PageTitle>
+
+<style>
+    .action-card { transition: all 0.3s ease; cursor: pointer; border: 1px solid var(--rz-base-800); height: 100%; }
+    .action-card:hover { transform: translateY(-5px); border-color: var(--rz-primary); box-shadow: var(--rz-shadow-6); }
+    .occupied-badge { background: var(--rz-warning); color: black; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+    .free-badge { background: var(--rz-success); color: white; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+    .workflow-btn { width: 100%; padding: 1rem; font-size: 1.1rem; }
+</style>
+
+<PageTitle>IMS | Buchung</PageTitle>
+
+<div class="px-4 py-8 md:px-8 space-y-8 animate-fade-in">
+    <!-- Header Card -->
+    <div class="bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="absolute inset-0 opacity-20 pointer-events-none">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-500 rounded-full blur-[100px]"></div>
+        </div>
+
+        <div class="relative z-10 flex items-center gap-6">
+            <div class="p-4 bg-indigo-600 rounded-3xl shadow-lg shadow-indigo-500/30">
+                <RadzenIcon Icon="swap_horiz" Style="font-size: 2.5rem; color: white;" />
+            </div>
+            <div>
+                <h1 class="text-3xl font-black text-white tracking-tight leading-none uppercase">
+                    Lager<span class="text-indigo-400">Buchung</span>
+                </h1>
+                <p class="text-slate-400 font-medium mt-1">Gezielte Bestandsänderung & Umlagerung</p>
+            </div>
+        </div>
+
+        <div class="relative z-10">
+            <button @onclick="Reset" class="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-white font-bold transition-all flex items-center gap-2">
+                <RadzenIcon Icon="refresh" Style="font-size: 1.2rem;" />
+                <span>Zurücksetzen</span>
+            </button>
+        </div>
+    </div>
+
+    @if (BookingStep == Step.SelectPosition)
+    {
+        <!-- STEP 1: POSITION SELECTION -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Filter Sidebar -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2rem] p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2">
+                         <RadzenIcon Icon="filter_list" Style="font-size: 1rem;" /> Filter
+                    </h3>
+                    
+                    <div class="space-y-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase ml-1">Regalbereich</label>
+                            <RadzenDropDown @bind-Value="FilterLager" Data="@LagerOptions" Class="w-full !rounded-xl !border-2 !border-slate-50 dark:!border-slate-800" />
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase ml-1">Belegungsstatus</label>
+                            <RadzenDropDown @bind-Value="FilterOccupancy" Data="@OccupancyOptions" Class="w-full !rounded-xl !border-2 !border-slate-50 dark:!border-slate-800" />
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase ml-1">Direktsuche</label>
+                            <RadzenTextBox Placeholder="Platz ID..." @oninput="@(args => SearchTerm = args.Value?.ToString() ?? "")" Class="w-full !p-3 !rounded-xl !border-2 !border-slate-50 dark:!border-slate-800" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-600 rounded-[2rem] p-6 text-white shadow-xl shadow-indigo-600/20">
+                    <p class="text-[10px] font-black uppercase opacity-60 tracking-widest">Gefundene Plätze</p>
+                    <p class="text-4xl font-black mt-1">@FilteredShelves.Count()</p>
+                </div>
+            </div>
+
+            <!-- Main List -->
+            <div class="lg:col-span-3">
+                <div class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                    <RadzenListBox @bind-Value="SelectedShelfId" Data="@ShelfItems" TValue="string" ValueProperty="Id"
+                        Class="w-full !border-none" Style="height: 600px;"
+                        Change="@(args => { if(args != null) SelectShelf(args.ToString()!); })">
+                        <Template Context="item">
+                            @{
+                                var shelf = ((dynamic)item).Document;
+                                var sId = shelf.GetValue("LagerpositionsId").AsString;
+                                var curProd = shelf.GetValue("ProductId").IsBsonNull ? null : shelf.GetValue("ProductId").AsString;
+                                var qty = shelf.GetValue("Aktuelle Menge").AsInt32;
+                            }
+                            <div class="flex items-center justify-between p-2 group">
+                                <div class="flex items-center gap-6">
+                                    <div class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-xl font-black text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                        @sId.Substring(0,1)
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <h4 class="text-xl font-black text-slate-800 dark:text-white">@sId</h4>
+                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">@(curProd ?? "Platz ist leer")</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span class="px-4 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase @(curProd == null ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border border-amber-500/20")">
+                                        @(curProd == null ? "Frei" : $"{qty} Stück")
+                                    </span>
+                                </div>
+                            </div>
+                        </Template>
+                    </RadzenListBox>
+                </div>
+            </div>
+        </div>
+    }
+    else if (BookingStep == Step.ScanOrEnterProduct)
+    {
+        <!-- STEP 2: IDENTIFICATION -->
+        <div class="max-w-4xl mx-auto space-y-8 py-10">
+            <div class="text-center space-y-4">
+                <RadzenBadge Text="Identifikation erforderlich" BadgeStyle="BadgeStyle.Primary" Class="!rounded-full !px-4 !py-2 !text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-500/30" />
+                <h2 class="text-4xl font-black text-slate-800 dark:text-white leading-tight">Welches Produkt lagern wir<br/>auf Platz <span class="text-indigo-600">@SelectedShelfId</span> ein?</h2>
+            </div>
+
+            <div class="flex justify-center">
+                <button @onclick="StartScan" class="group bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[3rem] p-10 shadow-2xl border border-slate-100 dark:border-slate-800 hover:border-indigo-500 transition-all text-center space-y-6 max-w-md w-full">
+                    <div class="w-24 h-24 bg-indigo-50 dark:bg-indigo-950/30 rounded-[2rem] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                        <RadzenIcon Icon="qr_code_scanner" Style="font-size: 3.5rem; color: var(--rz-primary);" />
+                    </div>
+                    <div class="space-y-2">
+                        <span class="block text-xl font-black text-slate-800 dark:text-white">Live Scan starten</span>
+                        <span class="block text-xs font-bold text-slate-400 uppercase tracking-widest">QR / Barcode nutzen</span>
+                    </div>
+                </button>
+            </div>
+
+            @if (isScanning)
+            {
+                <div class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-8">
+                    <div class="relative w-full max-w-lg aspect-square bg-black rounded-[3rem] overflow-hidden border-4 border-indigo-500 shadow-2xl shadow-indigo-500/20">
+                         <div id="reader" style="width: 100%; height: 100%;"></div>
+                         <div class="absolute inset-x-0 top-1/2 h-0.5 bg-indigo-500 shadow-[0_0_15px_indigo] animate-pulse"></div>
+                    </div>
+                    <RadzenButton Text="Scan beenden" Icon="close" Click="StopScan" ButtonStyle="ButtonStyle.Danger" Class="mt-10 !rounded-2xl px-10 h-16 shadow-lg shadow-rose-500/20" />
+                </div>
+            }
+        </div>
+    }
+    else if (BookingStep == Step.SelectActionOccupied)
+    {
+        <!-- STEP 3: ACTION SELECTION -->
+        <div class="max-w-5xl mx-auto space-y-8 py-6">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[3rem] shadow-2xl border border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-6">
+                    <div class="w-20 h-20 bg-indigo-600 rounded-3xl flex items-center justify-center text-3xl font-black text-white">
+                        @SelectedShelfId?.Substring(0,1)
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-widest text-indigo-500">Aktive Auswahl</p>
+                        <h2 class="text-3xl font-black text-slate-800 dark:text-white">@SelectedShelfId</h2>
+                        <p class="text-slate-400 font-medium">Produkt: <span class="text-slate-600 dark:text-white font-bold">@ScannedProduct</span></p>
+                    </div>
+                </div>
+                <div class="text-center md:text-right">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Aktueller Bestand</p>
+                    <p class="text-5xl font-black text-indigo-600">@CurrentShelfQty</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <button @onclick="@(() => OpenStepQuickAction(1))" class="group relative overflow-hidden bg-emerald-500 hover:bg-emerald-600 transition-all rounded-[3rem] p-10 text-center shadow-xl shadow-emerald-500/30">
+                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full"></div>
+                     <RadzenIcon Icon="add_circle" Style="font-size: 4rem; color: white;" />
+                     <h3 class="text-2xl font-black text-white mt-4 uppercase">Zubuchen</h3>
+                     <p class="text-emerald-100 font-medium text-sm mt-1">Bestand erhöhen</p>
+                </button>
+
+                <button @onclick="@(() => OpenStepQuickAction(-1))" class="group relative overflow-hidden bg-amber-500 hover:bg-amber-600 transition-all rounded-[3rem] p-10 text-center shadow-xl shadow-amber-500/30">
+                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full"></div>
+                     <RadzenIcon Icon="remove_circle" Style="font-size: 4rem; color: white;" />
+                     <h3 class="text-2xl font-black text-white mt-4 uppercase">Entnehmen</h3>
+                     <p class="text-amber-100 font-medium text-sm mt-1">Bestand verringern</p>
+                </button>
+
+                <button @onclick="OpenStepMoveAction" class="group relative overflow-hidden bg-indigo-600 hover:bg-indigo-700 transition-all rounded-[3rem] p-10 text-center shadow-xl shadow-indigo-600/30">
+                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full"></div>
+                     <RadzenIcon Icon="swap_horiz" Style="font-size: 4rem; color: white;" />
+                     <h3 class="text-2xl font-black text-white mt-4 uppercase">Umbuchen</h3>
+                     <p class="text-indigo-100 font-medium text-sm mt-1">Platz wechseln</p>
+                </button>
+            </div>
+        </div>
+    }
+    else if (BookingStep == Step.Success)
+    {
+        <div class="max-w-2xl mx-auto py-20 animate-fade-in">
+             <div class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[4rem] p-16 shadow-2xl border border-slate-100 dark:border-slate-800 text-center space-y-8 relative overflow-hidden">
+                <div class="absolute inset-0 bg-emerald-500/5 pointer-events-none"></div>
+                <div class="relative z-10">
+                    <div class="w-32 h-32 bg-emerald-500 rounded-[2.5rem] flex items-center justify-center mx-auto shadow-2xl shadow-emerald-500/40 animate-bounce">
+                        <RadzenIcon Icon="check" Style="font-size: 5rem; color: white;" />
+                    </div>
+                    <div class="mt-10 space-y-2">
+                        <h2 class="text-4xl font-black text-slate-800 dark:text-white leading-tight">Buchung erfolgreich!</h2>
+                        <p class="text-slate-400 font-medium">Die Bestandsdaten wurden in Echtzeit aktualisiert.</p>
+                    </div>
+                    <button @onclick="Reset" class="mt-12 px-12 py-5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-[2rem] font-black text-lg transition-all hover:scale-105 active:scale-95 shadow-2xl">
+                        Nächste Buchung
+                    </button>
+                </div>
+             </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
+            <div class="px-8 py-5 bg-rose-500 text-white rounded-[2rem] shadow-[0_20px_50px_rgba(244,63,94,0.3)] flex items-center gap-4">
+                <RadzenIcon Icon="error_outline" />
+                <span class="font-bold">@ErrorMessage</span>
+                <button @onclick="() => ErrorMessage = null" class="ml-4 opacity-50 hover:opacity-100">
+                    <RadzenIcon Icon="close" Style="font-size: 1.2rem;" />
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "target")]
+    public string? TargetFromDashboard { get; set; }
+
+    private List<BsonDocument> Shelves = new();
+    private List<BsonDocument> Products = new();
+    private string SearchTerm = "";
+    private string FilterLager = "Alle";
+    private string FilterOccupancy = "Alle";
+    private string ManualProductInput = "";
+    
+    private string? SelectedShelfId;
+    private string? ScannedProduct;
+    private string? ErrorMessage;
+    private int Quantity = 1;
+    private int CurrentShelfQty = 0;
+    
+    private Step BookingStep = Step.SelectPosition;
+    private bool isScanning = false;
+    private DotNetObjectReference<Methode2>? objRef;
+
+    private List<string> LagerOptions = new() { "Alle", "L01", "L02", "L03" };
+    private List<string> OccupancyOptions = new() { "Alle", "Frei", "Belegt" };
+
+    private enum Step { SelectPosition, ScanOrEnterProduct, SelectActionOccupied, Success }
+
+    private IEnumerable<BsonDocument> FilteredShelves => Shelves.Where(s => {
+        bool matchSearch = string.IsNullOrWhiteSpace(SearchTerm) || 
+                          s.GetValue("LagerpositionsId").AsString.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
+                          (!s.GetValue("ProductId").IsBsonNull && s.GetValue("ProductId").AsString.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase));
+        
+        bool matchLager = FilterLager == "Alle" || s.GetValue("REF Lager").AsString == FilterLager;
+        
+        bool matchOccupancy = FilterOccupancy == "Alle" || 
+                             (FilterOccupancy == "Frei" && s.GetValue("ProductId").IsBsonNull) ||
+                             (FilterOccupancy == "Belegt" && !s.GetValue("ProductId").IsBsonNull);
+                             
+        return matchSearch && matchLager && matchOccupancy;
+    });
+
+    private IEnumerable<object> ShelfItems => FilteredShelves.Select(s => new { Id = s.GetValue("LagerpositionsId").AsString, Document = s });
+    private IEnumerable<string> ProductSuggestions => Products.Select(p => p.GetValue("ProductId").AsString);
+
+    protected override async Task OnInitializedAsync()
+    {
+        objRef = DotNetObjectReference.Create(this);
+        await LoadData();
+        if (!string.IsNullOrEmpty(TargetFromDashboard))
+        {
+            SelectShelf(TargetFromDashboard);
+        }
+    }
+
+    private async Task LoadData() 
+    {
+        Shelves = await ScannerService.GetShelfPositionsAsync();
+        Products = await ScannerService.GetProductsAsync();
+    }
+
+    private void SelectShelf(string id) 
+    { 
+        SelectedShelfId = id; 
+        var shelf = Shelves.FirstOrDefault(s => s.GetValue("LagerpositionsId").AsString == id);
+        ErrorMessage = null;
+        
+        if (shelf != null && !shelf.GetValue("ProductId").IsBsonNull)
+        {
+            ScannedProduct = shelf.GetValue("ProductId").AsString;
+            CurrentShelfQty = shelf.GetValue("Aktuelle Menge").AsInt32;
+            BookingStep = Step.SelectActionOccupied;
+        }
+        else
+        {
+            BookingStep = Step.ScanOrEnterProduct;
+        }
+    }
+
+    private async Task ConfirmManualProduct()
+    {
+        var result = await ScannerService.ResolveBarcodeAsync(ManualProductInput);
+        if (result.IsValidProduct)
+        {
+            ScannedProduct = result.ProductId;
+            CurrentShelfQty = 0; // Da der Platz frei war
+            await OpenStepQuickAction(1);
+        }
+        else
+        {
+            ErrorMessage = "Produkt-ID oder EAN unbekannt.";
+        }
+    }
+
+    private async Task OpenStepQuickAction(int direction)
+    {
+        Quantity = 1;
+        await DialogService.OpenAsync($"Bestand {(direction == 1 ? "zubuchen" : "entnehmen")}", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText>Menge für <b>@ScannedProduct</b> an Platz <b>@SelectedShelfId</b>:</RadzenText>
+                <RadzenNumeric TValue="int" @bind-Value="@Quantity" Min="1" Style="width: 100%;" />
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.End">
+                    <RadzenButton Text="Abbrechen" Click="() => ds.Close()" ButtonStyle="ButtonStyle.Light" />
+                    <RadzenButton Text="Bestätigen" Click="@(async () => {
+                        var res = await ScannerService.UpdateStockAsync(SelectedShelfId!, ScannedProduct!, Quantity * direction, "BUCHUNG");
+                        ds.Close();
+                        if(res == "Erfolg") { await LoadData(); BookingStep = Step.Success; StateHasChanged(); }
+                        else { ErrorMessage = res; StateHasChanged(); }
+                    })" ButtonStyle="ButtonStyle.Primary" />
+                </RadzenStack>
+            </RadzenStack>
+        );
+    }
+
+    private async Task OpenStepMoveAction()
+    {
+        string targetId = "";
+        Quantity = CurrentShelfQty;
+        await DialogService.OpenAsync("Produkt umbuchen", ds =>
+            @<RadzenStack Gap="1.5rem" Class="rz-p-4">
+                <RadzenText>Zielplatz wählen (nur freie Plätze):</RadzenText>
+                <RadzenDropDown @bind-Value="@targetId" TValue="string" Data="@Shelves.Where(s => s.GetValue("ProductId").IsBsonNull || (s.GetValue("ProductId").AsString == ScannedProduct)).Where(s => s.GetValue("LagerpositionsId").AsString != SelectedShelfId)" 
+                                TextProperty="LagerpositionsId" ValueProperty="LagerpositionsId" 
+                                AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Style="width: 100%;" Placeholder="Suchen..." />
+                
+                <RadzenText>Menge (max. @CurrentShelfQty):</RadzenText>
+                <RadzenNumeric TValue="int" @bind-Value="@Quantity" Min="1" Max="@CurrentShelfQty" Style="width: 100%;" />
+                
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.End">
+                    <RadzenButton Text="Abbrechen" Click="() => ds.Close()" ButtonStyle="ButtonStyle.Light" />
+                    <RadzenButton Text="Verschieben bestätigen" Click="@(async () => {
+                        if(string.IsNullOrEmpty(targetId)) return;
+                        var res = await ScannerService.MoveStockAsync(SelectedShelfId!, targetId, Quantity);
+                        ds.Close();
+                        if(res == "Erfolg") { await LoadData(); BookingStep = Step.Success; StateHasChanged(); }
+                        else { ErrorMessage = res; StateHasChanged(); }
+                    })" ButtonStyle="ButtonStyle.Primary" />
+                </RadzenStack>
+            </RadzenStack>
+        );
+    }
+
+    private async Task StartScan() 
+    { 
+        isScanning = true;
+        await Task.Delay(150); 
+        await JSRuntime.InvokeVoidAsync("qrScanner.startScanning", objRef); 
+    }
+    private async Task StopScan() { isScanning = false; await JSRuntime.InvokeVoidAsync("qrScanner.stopScanning"); }
+
+    [JSInvokable]
+    public void OnResultFound(string result)
+    {
+        InvokeAsync(async () => {
+            isScanning = false;
+            var res = await ScannerService.ResolveBarcodeAsync(result);
+            if (res.IsValidProduct)
+            {
+                ScannedProduct = res.ProductId;
+                await OpenStepQuickAction(1);
+            }
+            else
+            {
+                ErrorMessage = "Gescanntes Produkt unbekannt.";
+            }
+            StateHasChanged();
+        });
+    }
+
+    private void Reset()
+    {
+        SelectedShelfId = null; ScannedProduct = null; Quantity = 1; ErrorMessage = null; BookingStep = Step.SelectPosition; ManualProductInput = "";
+    }
+
+    public void Dispose() => objRef?.Dispose();
+}

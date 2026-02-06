@@ -1,0 +1,105 @@
+@namespace OmniFlow.Ui.Components
+
+<button class="@ComputedClass" 
+        type="@Type" 
+        disabled="@Disabled"
+        title="@Title"
+        @onclick="HandleClick"
+        @onclick:stopPropagation="OnClickStopPropagation"
+        @attributes="AdditionalAttributes">
+    @if (IsLoading)
+    {
+        <div class="spinner w-4 h-4"></div>
+    }
+    else if (!string.IsNullOrEmpty(Icon))
+    {
+        <span class="material-icons @IconClass">@Icon</span>
+    }
+    @if (!string.IsNullOrEmpty(Text))
+    {
+        <span>@Text</span>
+    }
+    @ChildContent
+</button>
+
+@code {
+    /// <summary>Button text</summary>
+    [Parameter] public string? Text { get; set; }
+    
+    /// <summary>Material icon name (e.g., "save", "delete")</summary>
+    [Parameter] public string? Icon { get; set; }
+    
+    /// <summary>Button variant: Primary, Secondary, Danger, Icon</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
+    
+    /// <summary>Button size: Default, Small</summary>
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+    
+    /// <summary>Button type attribute</summary>
+    [Parameter] public string Type { get; set; } = "button";
+    
+    /// <summary>Disabled state</summary>
+    [Parameter] public bool Disabled { get; set; }
+    
+    /// <summary>Loading state (shows spinner)</summary>
+    [Parameter] public bool IsLoading { get; set; }
+    
+    /// <summary>Tooltip text</summary>
+    [Parameter] public string? Title { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Click event callback</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    
+    /// <summary>Stop propagation on click</summary>
+    [Parameter] public bool OnClickStopPropagation { get; set; }
+    
+    /// <summary>Child content (alternative to Text)</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private async Task HandleClick(MouseEventArgs e)
+    {
+        await OnClick.InvokeAsync(e);
+    }
+    
+    private string ComputedClass => $"{BaseClass} {SizeClass} {Class}".Trim();
+    
+    private string BaseClass => Variant switch
+    {
+        ButtonVariant.Primary => "btn-primary flex items-center justify-center gap-2",
+        ButtonVariant.Secondary => "btn-secondary flex items-center justify-center gap-2",
+        ButtonVariant.Danger => "btn-danger flex items-center justify-center gap-2",
+        ButtonVariant.Icon => "btn-icon",
+        ButtonVariant.Ghost => "hover:bg-white/10 p-2 rounded-lg transition-colors flex items-center justify-center gap-2",
+        _ => "btn-primary flex items-center justify-center gap-2"
+    };
+    
+    private string SizeClass => Size switch
+    {
+        ButtonSize.Small => "text-sm py-1.5 px-3",
+        _ => ""
+    };
+    
+    private string IconClass => Variant == ButtonVariant.Icon ? "text-lg" : "text-sm";
+    
+    public enum ButtonVariant
+    {
+        Primary,
+        Secondary,
+        Danger,
+        Icon,
+        Ghost
+    }
+    
+    public enum ButtonSize
+    {
+        Default,
+        Small
+    }
+}

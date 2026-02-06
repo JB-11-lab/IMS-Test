@@ -1,0 +1,101 @@
+@namespace OmniFlow.Ui.Components
+
+@if (IsVisible)
+{
+    <div class="modal-overlay" @onclick="HandleOverlayClick">
+        <div class="modal-content @SizeClass @Class" @onclick:stopPropagation="true">
+            @if (ShowHeader)
+            {
+                <div class="flex items-center justify-between p-6 border-b border-white/10">
+                    <h3 class="text-xl font-semibold text-white">@Title</h3>
+                    @if (ShowCloseButton)
+                    {
+                        <button class="btn-icon" @onclick="Close">
+                            <span class="material-icons">close</span>
+                        </button>
+                    }
+                </div>
+            }
+            
+            <div class="@BodyClass">
+                @ChildContent
+            </div>
+            
+            @if (FooterContent != null)
+            {
+                <div class="flex justify-end gap-3 p-6 pt-4 border-t border-white/10">
+                    @FooterContent
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Modal visibility</summary>
+    [Parameter] public bool IsVisible { get; set; }
+    
+    /// <summary>Visibility changed callback</summary>
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    
+    /// <summary>Modal title</summary>
+    [Parameter] public string? Title { get; set; }
+    
+    /// <summary>Show header section</summary>
+    [Parameter] public bool ShowHeader { get; set; } = true;
+    
+    /// <summary>Show close button</summary>
+    [Parameter] public bool ShowCloseButton { get; set; } = true;
+    
+    /// <summary>Close when clicking overlay</summary>
+    [Parameter] public bool CloseOnOverlayClick { get; set; } = true;
+    
+    /// <summary>Modal size</summary>
+    [Parameter] public ModalSize Size { get; set; } = ModalSize.Medium;
+    
+    /// <summary>Main content</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Footer content (buttons)</summary>
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    
+    /// <summary>Additional CSS classes</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>On close callback</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+    
+    private string SizeClass => Size switch
+    {
+        ModalSize.Small => "w-[400px] max-w-[90vw]",
+        ModalSize.Medium => "w-[600px] max-w-[90vw]",
+        ModalSize.Large => "w-[800px] max-w-[90vw]",
+        ModalSize.FullWidth => "w-[95vw]",
+        _ => "w-[600px] max-w-[90vw]"
+    };
+    
+    private string BodyClass => ShowHeader ? "p-6" : "p-6";
+    
+    private async Task HandleOverlayClick()
+    {
+        if (CloseOnOverlayClick)
+        {
+            await Close();
+        }
+    }
+    
+    public async Task Close()
+    {
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+    
+    public enum ModalSize
+    {
+        Small,
+        Medium,
+        Large,
+        FullWidth
+    }
+}

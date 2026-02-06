@@ -1,0 +1,145 @@
+@namespace OmniFlow.Ui.Components
+@implements IDisposable
+
+@if (IsVisible)
+{
+    <div class="fixed bottom-4 @PositionClass z-50 animate-slide-up">
+        <div class="@AlertClass flex items-center gap-3 shadow-xl">
+            <span class="material-icons">@IconName</span>
+            <div class="flex-1">
+                @if (!string.IsNullOrEmpty(Title))
+                {
+                    <div class="font-semibold">@Title</div>
+                }
+                @if (!string.IsNullOrEmpty(Message))
+                {
+                    <div class="@(string.IsNullOrEmpty(Title) ? "" : "text-sm opacity-80")">@Message</div>
+                }
+            </div>
+            <button class="hover:opacity-80 transition-opacity" @onclick="Hide">
+                <span class="material-icons text-sm">close</span>
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Toast visibility</summary>
+    [Parameter] public bool IsVisible { get; set; }
+    
+    /// <summary>Visibility changed callback</summary>
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    
+    /// <summary>Toast title</summary>
+    [Parameter] public string? Title { get; set; }
+    
+    /// <summary>Toast message</summary>
+    [Parameter] public string? Message { get; set; }
+    
+    /// <summary>Toast variant</summary>
+    [Parameter] public ToastVariant Variant { get; set; } = ToastVariant.Info;
+    
+    /// <summary>Position (Left, Right, Center)</summary>
+    [Parameter] public ToastPosition Position { get; set; } = ToastPosition.Right;
+    
+    /// <summary>Auto-hide duration in milliseconds (0 = no auto-hide)</summary>
+    [Parameter] public int Duration { get; set; } = 5000;
+    
+    /// <summary>On hide callback</summary>
+    [Parameter] public EventCallback OnHide { get; set; }
+    
+    private CancellationTokenSource? _hideTokenSource;
+    
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsVisible && Duration > 0)
+        {
+            await StartAutoHideTimer();
+        }
+    }
+    
+    private async Task StartAutoHideTimer()
+    {
+        _hideTokenSource?.Cancel();
+        _hideTokenSource = new CancellationTokenSource();
+        
+        try
+        {
+            await Task.Delay(Duration, _hideTokenSource.Token);
+            await Hide();
+        }
+        catch (TaskCanceledException) { }
+    }
+    
+    public async Task Hide()
+    {
+        _hideTokenSource?.Cancel();
+        IsVisible = false;
+        await IsVisibleChanged.InvokeAsync(false);
+        await OnHide.InvokeAsync();
+    }
+    
+    /// <summary>Show the toast with specified parameters</summary>
+    public async Task Show(string title, string message, ToastVariant variant = ToastVariant.Info)
+    {
+        Title = title;
+        Message = message;
+        Variant = variant;
+        IsVisible = true;
+        await IsVisibleChanged.InvokeAsync(true);
+        
+        if (Duration > 0)
+        {
+            await StartAutoHideTimer();
+        }
+        
+        StateHasChanged();
+    }
+    
+    private string PositionClass => Position switch
+    {
+        ToastPosition.Left => "left-4",
+        ToastPosition.Right => "right-4",
+        ToastPosition.Center => "left-1/2 -translate-x-1/2",
+        _ => "right-4"
+    };
+    
+    private string AlertClass => Variant switch
+    {
+        ToastVariant.Success => "alert alert-success",
+        ToastVariant.Danger => "alert alert-danger",
+        ToastVariant.Warning => "alert alert-warning",
+        ToastVariant.Info => "alert alert-info",
+        _ => "alert alert-info"
+    };
+    
+    private string IconName => Variant switch
+    {
+        ToastVariant.Success => "check_circle",
+        ToastVariant.Danger => "error",
+        ToastVariant.Warning => "warning",
+        ToastVariant.Info => "info",
+        _ => "info"
+    };
+    
+    public void Dispose()
+    {
+        _hideTokenSource?.Cancel();
+        _hideTokenSource?.Dispose();
+    }
+    
+    public enum ToastVariant
+    {
+        Success,
+        Danger,
+        Warning,
+        Info
+    }
+    
+    public enum ToastPosition
+    {
+        Left,
+        Right,
+        Center
+    }
+}

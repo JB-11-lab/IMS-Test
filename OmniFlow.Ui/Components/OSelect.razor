@@ -1,0 +1,110 @@
+@namespace OmniFlow.Ui.Components
+@typeparam TValue
+
+<div class="@ContainerClass">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="block text-sm text-white/60 mb-2">@Label</label>
+    }
+    
+    <select class="@ComputedInputClass"
+            value="@CurrentValueAsString"
+            disabled="@Disabled"
+            @onchange="HandleChange"
+            @attributes="AdditionalAttributes">
+        @if (!string.IsNullOrEmpty(Placeholder))
+        {
+            <option value="">@Placeholder</option>
+        }
+        @ChildContent
+    </select>
+    
+    @if (!string.IsNullOrEmpty(HelperText))
+    {
+        <p class="text-xs text-white/50 mt-1">@HelperText</p>
+    }
+</div>
+
+@code {
+    /// <summary>Select label</summary>
+    [Parameter] public string? Label { get; set; }
+    
+    /// <summary>Placeholder text (empty option)</summary>
+    [Parameter] public string? Placeholder { get; set; }
+    
+    /// <summary>Current value</summary>
+    [Parameter] public TValue? Value { get; set; }
+    
+    /// <summary>Value changed callback</summary>
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    
+    /// <summary>Disabled state</summary>
+    [Parameter] public bool Disabled { get; set; }
+    
+    /// <summary>Helper text below select</summary>
+    [Parameter] public string? HelperText { get; set; }
+    
+    /// <summary>Options (as option elements)</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Additional CSS classes for container</summary>
+    [Parameter] public string? Class { get; set; }
+    
+    /// <summary>Additional CSS classes for select</summary>
+    [Parameter] public string? InputClass { get; set; }
+    
+    /// <summary>Additional HTML attributes</summary>
+    [Parameter(CaptureUnmatchedValues = true)] 
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    
+    private string ContainerClass => Class ?? "";
+    
+    private string ComputedInputClass
+    {
+        get
+        {
+            var baseClass = "input-field";
+            if (!string.IsNullOrEmpty(InputClass)) baseClass += $" {InputClass}";
+            return baseClass;
+        }
+    }
+    
+    private string? CurrentValueAsString => Value?.ToString();
+    
+    private async Task HandleChange(ChangeEventArgs e)
+    {
+        var stringValue = e.Value?.ToString();
+        
+        if (string.IsNullOrEmpty(stringValue))
+        {
+            Value = default;
+        }
+        else if (typeof(TValue) == typeof(string))
+        {
+            Value = (TValue)(object)stringValue;
+        }
+        else if (typeof(TValue).IsEnum)
+        {
+            if (Enum.TryParse(typeof(TValue), stringValue, out var enumValue))
+            {
+                Value = (TValue)enumValue!;
+            }
+        }
+        else if (typeof(TValue) == typeof(int))
+        {
+            if (int.TryParse(stringValue, out var intValue))
+            {
+                Value = (TValue)(object)intValue;
+            }
+        }
+        else if (typeof(TValue) == typeof(Guid))
+        {
+            if (Guid.TryParse(stringValue, out var guidValue))
+            {
+                Value = (TValue)(object)guidValue;
+            }
+        }
+        
+        await ValueChanged.InvokeAsync(Value);
+    }
+}
