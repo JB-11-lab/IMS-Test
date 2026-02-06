@@ -55,9 +55,37 @@ Das System nutzt eine **1:n Beziehung** zwischen Produkten und Lagerpositionen, 
    ```
 3. Anwendung starten:
    ```powershell
-   dotnet run
+   dotnet run # port Merken (z.B. 5244 -> http://localhost:5244)
    ```
-   *Beim ersten Start werden die Datenbank und die Testdaten (Produkte P-001 bis P-014) automatisch initialisiert.*
+   * Beim ersten Start werden die Datenbank und die Testdaten (Produkte P-001 bis P-014) automatisch initialisiert.*
+4. devtunnel starten:
+   ```powershell
+   User Jonam:
+   cd "C:\Users\jonam.bejene\AppData\Local\Microsoft\WinGet\Packages\Microsoft.devtunnel_Microsoft.Winget.Source_8wekyb3d8bbwe"
+   User Leon:
+   cd "C:\Users\....(Dein Pfad Bro wo dein devtunnel packet liegt ("( Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "*devtunnel*" -Directory)"))"
+   .\devtunnel.exe host -p 5244 --allow-anonymous
+   ```
+   * Merke dir die URL, die devtunnel ausgibt (z.B. `https://friendly-dog-123456.us-east-1.devtunnels.ms`)
+5. GitHub Actions im Terminal ausführen:
+   ```powershell
+   cd test-qr-scanner
+   $env:Path += ";C:\Program Files\Git\cmd" # Nur beim ersten Mal ausführen zählt nur für diese TerminalSitzung
+   git add .
+   git commit -m "Initial commit"
+   git push -u origin main
+   ```
+
+### 💡 Git-Cheat-Sheet (Täglicher Workflow)
+| Befehl | Was macht er? | Wann nutzen? |
+| :--- | :--- | :--- |
+| **`git status`** | Zeigt an, welche Dateien geändert wurden. | **Immer zuerst**, um den Überblick zu behalten. |
+| **`git add .`** | Merkt alle Änderungen für das Speichern vor. | Wenn du eine Arbeitseinheit fertig hast. |
+| **`git commit -m "Text"`** | Speichert den Stand lokal (mit Nachricht). | Nach dem `add`, um den Stand zu sichern. |
+| **`git push`** | Schickt deine lokalen Commits zu GitHub. | Wenn der Kollege deine Arbeit sehen soll. |
+| **`git pull`** | Holt Änderungen vom Kollegen zu dir. | **Jeden Morgen** oder vor Arbeitsbeginn. |
+| **`git branch`** | Zeigt alle Zweige an. | Zur Orientierung (wo bin ich?). |
+| **`git checkout Name`** | Wechselt den Zweig. | Wenn du zwischen Labor und Main switchst. |
 
 ---
 
