@@ -1,0 +1,159 @@
+@page "/blocks"
+@using QRTest.Services
+@using MongoDB.Bson
+@using Radzen
+@using Radzen.Blazor
+@inject ScannerService ScannerService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>IMS | Blockinhalte Übersicht</PageTitle>
+
+<div class="px-4 py-8 md:px-8 space-y-8 animate-fade-in">
+    <!-- Header Card -->
+    <div class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700 p-8 rounded-[2.5rem] shadow-xl text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-8 opacity-10">
+            <RadzenIcon Icon="article" Style="font-size: 8rem;" />
+        </div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="flex items-center gap-6">
+                <div class="p-4 bg-white/20 rounded-3xl backdrop-blur-xl border border-white/30">
+                    <RadzenIcon Icon="format_list_bulleted" Style="font-size: 3rem; color: white;" />
+                </div>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-black tracking-tight leading-none">
+                        Blockinhalte <span class="text-emerald-200">Übersicht</span>
+                    </h1>
+                    <p class="text-emerald-100 font-medium mt-2 opacity-90 flex items-center gap-2">
+                        Verwaltung der zentralen Text- und Informationselemente
+                    </p>
+                </div>
+            </div>
+            <RadzenButton Click='() => Nav.NavigateTo("/add_block")' Text="Neuen Block anlegen" Icon="add" 
+                ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Class="!rounded-2xl !px-6 !py-4 font-bold shadow-lg" />
+        </div>
+    </div>
+
+    <!-- Data Grid -->
+    <div class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <RadzenDataGrid @ref="grid" AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" FilterMode="FilterMode.Advanced" 
+            AllowSorting="true" PageSize="10" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+            Data="@blocks" TItem="BsonDocument" ColumnWidth="300px" LogicalFilterOperator="LogicalFilterOperator.Or" SelectionMode="DataGridSelectionMode.Single"
+            RowUpdate="@OnUpdateRow" RowCreate="@OnCreateRow">
+            <Columns>
+                <RadzenDataGridColumn TItem="BsonDocument" Property="BlockId" Title="ID" Width="100px" Filterable="true" Sortable="true">
+                    <Template Context="doc">
+                        <span class="font-mono font-bold text-emerald-600">@doc.GetValue("BlockId", "").AsString</span>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Property="BlockName" Title="Bezeichnung" Width="250px">
+                    <EditTemplate Context="doc">
+                        <RadzenTextBox @bind-Value="@editingName" Style="width:100%" />
+                    </EditTemplate>
+                    <Template Context="doc">
+                        <span class="font-bold text-slate-800 dark:text-slate-200">@doc.GetValue("BlockName", "").AsString</span>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Property="Typ" Title="Kategorie" Width="150px">
+                    <EditTemplate Context="doc">
+                        <RadzenDropDown @bind-Value="@editingTyp" Data="@BlockTypes" Style="width:100%" />
+                    </EditTemplate>
+                    <Template Context="doc">
+                        <RadzenBadge Text="@doc.GetValue("Typ", "Text").AsString" BadgeStyle="@GetBadgeStyle(doc.GetValue("Typ", "Text").AsString)" Class="rounded-lg px-2" />
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Property="Inhalt" Title="Inhalt (Vorschau)" Width="400px">
+                    <EditTemplate Context="doc">
+                        <RadzenTextArea @bind-Value="@editingInhalt" Style="width:100%" Rows="3" />
+                    </EditTemplate>
+                    <Template Context="doc">
+                        <p class="text-sm text-slate-500 truncate">@doc.GetValue("Inhalt", "").AsString</p>
+                    </Template>
+                </RadzenDataGridColumn>
+
+                <RadzenDataGridColumn TItem="BsonDocument" Context="doc" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="120px">
+                    <Template Context="doc">
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" 
+                            Click="@(args => EditRow(doc))" @onclick:stopPropagation="true" />
+                    </Template>
+                    <EditTemplate Context="doc">
+                        <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Success" Variant="Variant.Flat" Size="ButtonSize.Medium" 
+                            Click="@((args) => SaveRow(doc))" />
+                        <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" 
+                            Click="@((args) => CancelEdit(doc))" />
+                    </EditTemplate>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+</div>
+
+@code {
+    private RadzenDataGrid<BsonDocument>? grid;
+    private List<BsonDocument> blocks = new();
+    private List<string> BlockTypes = new() { "Text", "Anweisung", "Warnung", "Info" };
+
+    // Hilfsvariablen für das Inline-Editing
+    private string editingName = "";
+    private string editingInhalt = "";
+    private string editingTyp = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        blocks = await ScannerService.GetBlockinhaltAsync();
+        StateHasChanged();
+    }
+
+    private BadgeStyle GetBadgeStyle(string typ) => typ switch
+    {
+        "Warnung" => BadgeStyle.Danger,
+        "Anweisung" => BadgeStyle.Warning,
+        "Info" => BadgeStyle.Info,
+        _ => BadgeStyle.Secondary
+    };
+
+    async Task EditRow(BsonDocument doc)
+    {
+        editingName = doc.GetValue("BlockName", "").AsString;
+        editingInhalt = doc.GetValue("Inhalt", "").AsString;
+        editingTyp = doc.GetValue("Typ", "Text").AsString;
+        
+        if (grid != null) await grid.EditRow(doc);
+    }
+
+    void OnUpdateRow(BsonDocument doc)
+    {
+        // Hier würde die DB-Update Logik hinkommen
+        // Momentan konzentrieren wir uns auf die Anzeige
+    }
+
+    async Task SaveRow(BsonDocument doc)
+    {
+        // Update Werte im BsonDocument
+        doc["BlockName"] = editingName;
+        doc["Inhalt"] = editingInhalt;
+        doc["Typ"] = editingTyp;
+
+        // In der DB speichern
+        var id = doc.GetValue("BlockId").AsString;
+        await ScannerService.UpdateBlockAsync(id, doc);
+
+        if (grid != null) await grid.UpdateRow(doc);
+        await Reload();
+    }
+
+    void CancelEdit(BsonDocument doc)
+    {
+        if (grid != null) grid.CancelEditRow(doc);
+    }
+
+    void OnCreateRow(BsonDocument doc) { }
+}

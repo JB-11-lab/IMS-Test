@@ -404,5 +404,15 @@ public class ScannerService
         NotifyStateChanged();
     }
 
+    public async Task UpdateBlockAsync(string blockId, BsonDocument updatedDoc)
+    {
+        if (_blockinhaltCollection == null) return;
+        var filter = Builders<BsonDocument>.Filter.Eq("BlockId", blockId);
+        // Wir entfernen die ID aus dem Update, damit MongoDB nicht versucht sie zu überschreiben
+        updatedDoc.Remove("_id");
+        await _blockinhaltCollection.ReplaceOneAsync(filter, updatedDoc);
+        NotifyStateChanged();
+    }
+
     private void NotifyStateChanged() => OnChange?.Invoke();
 }
