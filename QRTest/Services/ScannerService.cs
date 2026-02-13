@@ -12,6 +12,7 @@ public class ScannerService
     private readonly IMongoCollection<BsonDocument>? _userCollection;
     private readonly IMongoCollection<BsonDocument>? _auftragCollection;
     private readonly IMongoCollection<BsonDocument>? _eanCollection;
+    private readonly IMongoCollection<BsonDocument>? _blockinhaltCollection;
 
     public string? LastScannedValue { get; private set; }
     public DateTime? LastScannedAt { get; private set; }
@@ -74,7 +75,7 @@ public class ScannerService
         try
         {
             var client = new MongoClient("mongodb://localhost:27017");
-            client.DropDatabase("IMS_Database");
+            // client.DropDatabase("IMS_Database");
 
             _database = client.GetDatabase("IMS_Database");
             _productCollection = _database.GetCollection<BsonDocument>("Product");
@@ -83,6 +84,7 @@ public class ScannerService
             _userCollection = _database.GetCollection<BsonDocument>("User");
             _auftragCollection = _database.GetCollection<BsonDocument>("Auftrag");
             _eanCollection = _database.GetCollection<BsonDocument>("EAN");
+            _blockinhaltCollection = _database.GetCollection<BsonDocument>("Blockinhalt");
 
             Task.Run(async () => await InitializeERMData());
         }
@@ -95,6 +97,10 @@ public class ScannerService
     private async Task InitializeERMData()
     {
         if (_lagerCollection == null || _productCollection == null || _lagerpositionCollection == null) return;
+
+        // Only initialize if database is empty
+        var count = await _productCollection.CountDocumentsAsync(new BsonDocument());
+        if (count > 0) return;
 
         // 1. Lagerorte definieren
         var lagerSetups = new[] {
@@ -155,7 +161,7 @@ public class ScannerService
             if (positions.Any()) await _lagerpositionCollection.InsertManyAsync(positions);
         }
 
-        // 3. Schema-Produkte (Bereinigte Liste: Keine Duplikate, Mengen konsolidiert)
+        // 3. Schema-Produkte
         var products = new List<BsonDocument> {
             new BsonDocument { { "ProductId", "P-001" }, { "ProductName", "Nautilus" }, { "Art", "Bogen" }, { "Lieferant", "" }, { "Kunde", "" }, { "Epal", 1 }, { "Oberfläche", "Recycling" }, { "Grammatur", "250" }, { "Format", "45 x 32 cm (SRA3)" }, { "Laufrichtung", "" }, { "Aktuelle Menge", 14000 }, { "QR-Code-Data", "P-001" }, { "Is Active", true }, { "letzte Inventur", new DateTime(2026, 1, 8) } },
             new BsonDocument { { "ProductId", "P-002" }, { "ProductName", "Kuvertierhüllen" }, { "Art", "Hülle" }, { "Lieferant", "Mayerbestpac" }, { "Kunde", "" }, { "Epal", 1 }, { "Oberfläche", "Offset" }, { "Grammatur", "100" }, { "Hüllen Format", "229 x 324mm (C4)" }, { "Fenster", "Ja" }, { "Eigenschaft", "haftklebend" }, { "Aktuelle Menge", 6500 }, { "QR-Code-Data", "P-002" }, { "Is Active", true }, { "letzte Inventur", new DateTime(2026, 1, 19) } },
@@ -174,7 +180,7 @@ public class ScannerService
         };
         await _productCollection.InsertManyAsync(products);
 
-        // 4. EAN-Referenzen (Hier der Code von deinem Bild!)
+        // 4. EAN-Referenzen
         if (_eanCollection != null)
         {
             await _eanCollection.InsertOneAsync(new BsonDocument {
@@ -184,9 +190,8 @@ public class ScannerService
             });
         }
 
-
         NotifyStateChanged();
-        Console.WriteLine("[MONGO]: Lager L01, L02, L03 initialisiert.");
+        Console.WriteLine("[MONGO]: Initialdaten geladen.");
     }
 
     private BsonDocument CreatePosDoc(string id, string coord, string refLager) => new BsonDocument {
@@ -219,7 +224,6 @@ public class ScannerService
             if (p.GetValue("Art", "").AsString != art) return false;
             if (p.GetValue("ProductName", "").AsString.Replace(" ", "").ToLower() != name) return false;
 
-            // Spezifische Merkmale prüfen je nach Art
             bool specsMatch = true;
             string[] checkFields = art switch
             {
@@ -287,14 +291,12 @@ public class ScannerService
         var pos = await _lagerpositionCollection.Find(filter).FirstOrDefaultAsync();
         if (pos == null) return "Nicht gefunden";
 
-        // Sicherheit: Platz darf nicht durch ein ANDERES Produkt belegt sein
         var existingPId = pos.GetValue("ProductId").IsBsonNull ? null : pos.GetValue("ProductId").AsString;
         if (delta > 0 && existingPId != null && existingPId != pId)
         {
             return $"Platz belegt durch {existingPId}";
         }
 
-        // Sicherheit: Muss ein existierendes Produkt sein
         var prodExists = await _productCollection.Find(Builders<BsonDocument>.Filter.Eq("ProductId", pId)).AnyAsync();
         if (!prodExists) return $"Fehler: Produkt {pId} nicht im Stamm!";
 
@@ -305,10 +307,7 @@ public class ScannerService
             .Set("Aktuelle Menge", newQty);
 
         await _lagerpositionCollection.UpdateOneAsync(filter, update);
-
-        // Synchronisiere Gesamtmenge im Produktstamm
         await SyncProductTotalStockAsync(pId);
-
         NotifyStateChanged();
         return "Erfolg";
     }
@@ -316,8 +315,6 @@ public class ScannerService
     private async Task SyncProductTotalStockAsync(string pId)
     {
         if (_lagerpositionCollection == null || _productCollection == null) return;
-
-        // Summiere alle Mengen dieses Produkts über alle Plätze
         var positions = await _lagerpositionCollection.Find(Builders<BsonDocument>.Filter.Eq("ProductId", pId)).ToListAsync();
         int total = positions.Sum(p => p.GetValue("Aktuelle Menge").AsInt32);
 
@@ -330,17 +327,13 @@ public class ScannerService
     public async Task<string> MoveStockAsync(string sourceId, string targetId, int qty)
     {
         if (_lagerpositionCollection == null) return "Fehler: DB nicht bereit";
-
-        Console.WriteLine($"[LOG]: Move Request - Source: {sourceId}, Target: {targetId}, Qty: {qty}");
-
         var sourceFilter = Builders<BsonDocument>.Filter.Eq("LagerpositionsId", sourceId);
         var targetFilter = Builders<BsonDocument>.Filter.Eq("LagerpositionsId", targetId);
 
         var sourcePos = await _lagerpositionCollection.Find(sourceFilter).FirstOrDefaultAsync();
         var targetPos = await _lagerpositionCollection.Find(targetFilter).FirstOrDefaultAsync();
 
-        if (sourcePos == null) return $"Platz {sourceId} nicht gefunden";
-        if (targetPos == null) return $"Platz {targetId} nicht gefunden";
+        if (sourcePos == null || targetPos == null) return "Platz nicht gefunden";
         if (sourcePos.GetValue("ProductId").IsBsonNull) return "Quellplatz leer";
 
         var pId = sourcePos.GetValue("ProductId").AsString;
@@ -349,12 +342,8 @@ public class ScannerService
 
         if (currentSourceQty < qty) return $"Bestand zu niedrig ({currentSourceQty})";
 
-        // Sicherheit: Zielplatz darf nicht durch ein ANDERES Produkt belegt sein
         var targetExistingPId = targetPos.GetValue("ProductId").IsBsonNull ? null : targetPos.GetValue("ProductId").AsString;
-        if (targetExistingPId != null && targetExistingPId != pId)
-        {
-            return $"Zielplatz {targetId} belegt durch {targetExistingPId}";
-        }
+        if (targetExistingPId != null && targetExistingPId != pId) return $"Zielplatz {targetId} belegt durch {targetExistingPId}";
 
         var sourceUpdate = Builders<BsonDocument>.Update
             .Set("Aktuelle Menge", currentSourceQty - qty)
@@ -364,13 +353,9 @@ public class ScannerService
             .Set("Aktuelle Menge", currentTargetQty + qty)
             .Set("ProductId", pId);
 
-        var resSource = await _lagerpositionCollection.UpdateOneAsync(sourceFilter, sourceUpdate);
-        var resTarget = await _lagerpositionCollection.UpdateOneAsync(targetFilter, targetUpdate);
-
-        // Bestände synchronisieren
+        await _lagerpositionCollection.UpdateOneAsync(sourceFilter, sourceUpdate);
+        await _lagerpositionCollection.UpdateOneAsync(targetFilter, targetUpdate);
         await SyncProductTotalStockAsync(pId);
-
-        Console.WriteLine($"[LOG]: Move Success - S:{resSource.ModifiedCount} T:{resTarget.ModifiedCount}");
         NotifyStateChanged();
         return "Erfolg";
     }
@@ -378,11 +363,7 @@ public class ScannerService
     public async Task AddEanMappingAsync(string ean, string pId, string label = "")
     {
         if (_eanCollection == null) return;
-        var doc = new BsonDocument {
-            { "EAN-Code", ean },
-            { "ProductId", pId },
-            { "Label", label }
-        };
+        var doc = new BsonDocument { { "EAN-Code", ean }, { "ProductId", pId }, { "Label", label } };
         await _eanCollection.InsertOneAsync(doc);
         NotifyStateChanged();
     }
@@ -395,17 +376,32 @@ public class ScannerService
         NotifyStateChanged();
     }
 
-    private bool IsValidEAN13(string ean)
+    // --- Blockinhalt Methoden ---
+    public async Task<List<BsonDocument>> GetBlockinhaltAsync()
     {
-        if (ean.Length != 13 || !ean.All(char.IsDigit)) return false;
-        int sum = 0;
-        for (int i = 0; i < 12; i++)
-        {
-            int digit = int.Parse(ean[i].ToString());
-            sum += (i % 2 == 0) ? digit : digit * 3;
-        }
-        int checkDigit = int.Parse(ean[12].ToString());
-        return (10 - (sum % 10)) % 10 == checkDigit;
+        if (_blockinhaltCollection == null) return new();
+        return await _blockinhaltCollection.Find(new BsonDocument()).ToListAsync();
+    }
+
+    public async Task<string> GetNextBlockinhaltIdAsync()
+    {
+        if (_blockinhaltCollection == null) return "B-001";
+        var last = await _blockinhaltCollection.Find(new BsonDocument())
+            .Sort(Builders<BsonDocument>.Sort.Descending("BlockId"))
+            .FirstOrDefaultAsync();
+        if (last == null) return "B-001";
+        var currentIdStr = last.GetValue("BlockId").AsString.Replace("B-", "");
+        if (int.TryParse(currentIdStr, out int lastNum)) return $"B-{(lastNum + 1):D3}";
+        return "B-001";
+    }
+
+    public async Task AddBlockinhaltAsync(BsonDocument data)
+    {
+        if (_blockinhaltCollection == null) return;
+        var newId = await GetNextBlockinhaltIdAsync();
+        data["BlockId"] = newId;
+        await _blockinhaltCollection.InsertOneAsync(data);
+        NotifyStateChanged();
     }
 
     private void NotifyStateChanged() => OnChange?.Invoke();

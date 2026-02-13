@@ -1,0 +1,120 @@
+@page "/add_block"
+@using QRTest.Services
+@using MongoDB.Bson
+@using Radzen
+@using Radzen.Blazor
+@inject ScannerService ScannerService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>IMS | Blockinhalt anlegen</PageTitle>
+
+<div class="px-4 py-8 md:px-8 space-y-8 animate-fade-in">
+    <!-- Header Card -->
+    <div
+        class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700 p-8 rounded-[2.5rem] shadow-xl text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-8 opacity-10">
+            <RadzenIcon Icon="article" Style="font-size: 8rem;" />
+        </div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center gap-6">
+            <div class="p-4 bg-white/20 rounded-3xl backdrop-blur-xl border border-white/30">
+                <RadzenIcon Icon="post_add" Style="font-size: 3rem; color: white;" />
+            </div>
+            <div>
+                <h1 class="text-3xl md:text-4xl font-black tracking-tight leading-none">
+                    Neuer <span class="text-emerald-200">Blockinhalt</span>
+                </h1>
+                <p class="text-emerald-100 font-medium mt-2 opacity-90 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    Nächste freie Block-ID: <span class="font-bold underline">@NextId</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Area -->
+    <div class="max-w-4xl space-y-8">
+        <div
+            class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-1.5 h-10 bg-emerald-600 rounded-full"></div>
+                <h2 class="text-2xl font-black text-slate-800 dark:text-white">Block Details</h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6">
+                <!-- ID & Kategorie (Typ) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Block-ID
+                            (Auto)</label>
+                            <div
+                                class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 font-mono font-bold text-emerald-600">
+                                @NextId
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Inhaltstyp</label>
+                            <RadzenDropDown @bind-Value="f.Typ" Data="@BlockTypes" Class="w-full !rounded-2xl !p-2" />
+                        </div>
+                    </div>
+
+                    <!-- Bezeichnung -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Bezeichnung /
+                            Titel</label>
+                            <RadzenTextBox @bind-Value="f.Name" Placeholder="Z.B. Sicherheitsbelehrung"
+                                           Class="w-full !p-4 !rounded-2xl !border-2" />
+                        </div>
+
+                        <!-- Inhalt -->
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Inhalt
+                                (Text/Beschreibung)</label>
+                                <RadzenTextArea @bind-Value="f.Inhalt" Placeholder="Hier den Text einfügen..." Rows="6"
+                                                Class="w-full !p-4 !rounded-2xl !border-2" />
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <div class="flex justify-end pt-8">
+                            <RadzenButton Text="Blockinhalt erstellen" Icon="save" Click="Save" ButtonStyle="ButtonStyle.Success"
+                                          Size="ButtonSize.Large" Class="!rounded-2xl px-12 h-16 shadow-lg font-black text-lg" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+@code {
+    private class BlockFormModel
+    {
+        public string Name { get; set; } = "";
+        public string Inhalt { get; set; } = "";
+        public string Typ { get; set; } = "Text";
+    }
+
+    private BlockFormModel f = new();
+    private string NextId = "Lade...";
+    private List<string> BlockTypes = new() { "Text", "Anweisung", "Warnung", "Info" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        NextId = await ScannerService.GetNextBlockinhaltIdAsync();
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(f.Name)) return;
+
+        var doc = new BsonDocument {
+            { "BlockId", NextId },
+            { "BlockName", f.Name },
+            { "Inhalt", f.Inhalt },
+            { "Typ", f.Typ },
+            { "ErstelltAm", DateTime.Now },
+            { "IsActive", true }
+        };
+
+        await ScannerService.AddBlockinhaltAsync(doc);
+        Nav.NavigateTo("/blocks");
+    }
+}

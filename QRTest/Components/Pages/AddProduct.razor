@@ -48,229 +48,327 @@
                     <div class="space-y-2">
                         <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Produkt-ID
                             (System)</label>
+                            <div
+                                class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 font-mono font-bold text-indigo-600">
+                                @NextId
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Kategorie /
+                                Art</label>
+                                <RadzenDropDown @bind-Value="f.TypArt" Data="@Types"
+                                                Class="w-full !rounded-2xl !p-2 !border-2 !border-slate-100 dark:!border-slate-800" />
+                            </div>
+                            <div class="md:col-span-2 space-y-2">
+                                <label
+                                class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Bezeichnung</label>
+                                <RadzenTextBox @bind-Value="f.ProductName" Placeholder="Z.B. Versandkarton XL Pro"
+                                               Class="w-full !p-4 !rounded-2xl !border-2 !border-slate-100 dark:!border-slate-800 focus:!border-indigo-500" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Merkmale -->
+                    <div
+                        class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-4 mb-8">
+                            <div class="w-1.5 h-10 bg-violet-600 rounded-full"></div>
+                            <h2 class="text-2xl font-black text-slate-800 dark:text-white">Spezifische <span
+                                class="text-violet-600">@f.TypArt</span> Merkmale</h2>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                @if (f.TypArt == "Rolle")
+                                {
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Rollenbreite</label>
+                                        <RadzenTextBox @bind-Value="f.Rollenbreite" Placeholder="z.B. 1000mm"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Grammatur</label>
+                                        <RadzenTextBox @bind-Value="f.Grammatur" Placeholder="z.B. 80g"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2 md:col-span-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Oberfläche</label>
+                                        <RadzenDropDown @bind-Value="f.Oberflaeche" Data="@OberflaecheOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Folie")
+                                {
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Format</label>
+                                        <RadzenDropDown @bind-Value="f.Format" Data="@FormatOptions" Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Grammatur</label>
+                                        <RadzenTextBox @bind-Value="f.Grammatur" Placeholder="z.B. 40my"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Bogen")
+                                {
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Format</label>
+                                        <RadzenDropDown @bind-Value="f.Format" Data="@FormatOptions" Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Grammatur</label>
+                                        <RadzenTextBox @bind-Value="f.Grammatur" Placeholder="z.B. 80g"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Oberfläche</label>
+                                        <RadzenDropDown @bind-Value="f.Oberflaeche" Data="@OberflaecheOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Laufrichtung</label>
+                                        <RadzenDropDown @bind-Value="f.Laufrichtung" Data="@LaufrichtungOptions" TextProperty="Text"
+                                                        ValueProperty="Value" Class="w-full !rounded-xl" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Hülle")
+                                {
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Grammatur</label>
+                                        <RadzenTextBox @bind-Value="f.Grammatur" Placeholder="z.B. 100g"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Oberfläche</label>
+                                        <RadzenDropDown @bind-Value="f.Oberflaeche" Data="@OberflaecheOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Hüllen Format</label>
+                                        <RadzenTextBox @bind-Value="f.HuellenFormat" Placeholder="z.B. C4"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Fenster</label>
+                                        <RadzenDropDown @bind-Value="f.Fenster" Data="@YesNo" Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2 md:col-span-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Eigenschaft</label>
+                                        <RadzenDropDown @bind-Value="f.Eigenschaft" Data="@EigenschaftOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Rest")
+                                {
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Oberfläche</label>
+                                        <RadzenDropDown @bind-Value="f.Oberflaeche" Data="@OberflaecheOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Fenster</label>
+                                        <RadzenDropDown @bind-Value="f.Fenster" Data="@YesNo" Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Eigenschaft</label>
+                                        <RadzenDropDown @bind-Value="f.Eigenschaft" Data="@EigenschaftOptions"
+                                                        Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label
+                                        class="text-xs font-bold uppercase tracking-wider text-slate-400">Verpackungsformat</label>
+                                        <RadzenTextBox @bind-Value="f.Verpackungsformat" Placeholder="LxBxH"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Verpackung")
+                                {
+                                    <div class="space-y-2">
+                                        <label
+                                        class="text-xs font-bold uppercase tracking-wider text-slate-400">Verpackungsformat</label>
+                                        <RadzenTextBox @bind-Value="f.Verpackungsformat" Placeholder="400x300x200"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Boden / Deckel</label>
+                                        <RadzenTextBox @bind-Value="f.BodenDeckel" Placeholder="Krempel"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Auftrag")
+                                {
+                                    <div class="space-y-2 md:col-span-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Auftrags ID</label>
+                                        <RadzenTextBox @bind-Value="f.AuftragsId" Placeholder="A-12345"
+                                                       Class="w-full !rounded-xl !p-4 !border-2 !border-indigo-100 dark:!border-slate-800" />
+                                    </div>
+                                }
+                                else if (f.TypArt == "Maschine")
+                                {
+                                    <div class="md:col-span-2 py-10 text-center">
+                                        <RadzenIcon Icon="precision_manufacturing"
+                                                    Style="font-size: 3rem; color: var(--rz-base-200);" />
+                                        <p class="text-slate-400 mt-2 font-medium">Keine zusatzfelder für Maschinen erforderlich</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="md:col-span-2 py-10 text-center">
+                                        <RadzenIcon Icon="tune" Style="font-size: 3rem; color: var(--rz-base-200);" />
+                                        <p class="text-slate-400 mt-2 font-medium">Standard-Kategorie gewählt (Keine Merkmale vorhanden)
+                                        </p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Basis-Daten (Für alle Produkte) -->
                         <div
-                            class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 font-mono font-bold text-indigo-600">
-                            @NextId
-                        </div>
-                    </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Kategorie /
-                            Art</label>
-                        <RadzenDropDown @bind-Value="f.TypArt" Data="@Types"
-                            Class="w-full !rounded-2xl !p-2 !border-2 !border-slate-100 dark:!border-slate-800" />
-                    </div>
-                    <div class="md:col-span-2 space-y-2">
-                        <label
-                            class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Bezeichnung</label>
-                        <RadzenTextBox @bind-Value="f.ProductName" Placeholder="Z.B. Versandkarton XL Pro"
-                            Class="w-full !p-4 !rounded-2xl !border-2 !border-slate-100 dark:!border-slate-800 focus:!border-indigo-500" />
-                    </div>
-                </div>
-            </div>
+                            class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center gap-4 mb-8">
+                                <div class="w-1.5 h-10 bg-emerald-500 rounded-full"></div>
+                                <h2 class="text-2xl font-black text-slate-800 dark:text-white">Basis-Daten <span
+                                    class="text-emerald-500">(Pflicht & Bestände)</span></h2>
+                                </div>
 
-            <!-- Section 2: Merkmale -->
-            <div
-                class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-8 shadow-xl border border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-4 mb-8">
-                    <div class="w-1.5 h-10 bg-violet-600 rounded-full"></div>
-                    <h2 class="text-2xl font-black text-slate-800 dark:text-white">Spezifische <span
-                            class="text-violet-600">@f.TypArt</span> Merkmale</h2>
-                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Kunde</label>
+                                        <RadzenTextBox @bind-Value="f.Kunde" Placeholder="Name des Kunden"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Lieferant</label>
+                                        <RadzenTextBox @bind-Value="f.Lieferant" Placeholder="Name des Lieferanten"
+                                                       Class="w-full !rounded-xl !p-2" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">EPAL</label>
+                                        <RadzenDropDown @bind-Value="f.Epal" Data="@EpalOptions" TextProperty="Text"
+                                                        ValueProperty="Value" TValue="int?" Class="w-full !rounded-xl" />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Aktuelle
+                                            Menge</label>
+                                            <RadzenNumeric @bind-Value="f.Menge" TValue="int" Class="w-full !rounded-xl !p-2" />
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label
+                                                class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1 text-emerald-600">Mindest
+                                                Menge</label>
+                                                <RadzenNumeric @bind-Value="f.MindestMenge" TValue="int"
+                                                               Class="w-full !rounded-xl !p-2 !border-emerald-200" />
+                                            </div>
+                                        </div>
+                                    </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    @if (f.TypArt == "Hülle")
-                    {
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Format</label>
-                            <RadzenTextBox @bind-Value="f.HuellenFormat" Placeholder="C4" Class="w-full !rounded-xl !p-2" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Fenster</label>
-                            <RadzenDropDown @bind-Value="f.Fenster" Data="@YesNo" Class="w-full !rounded-xl" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Klebung</label>
-                            <RadzenTextBox @bind-Value="f.Eigenschaft" Placeholder="Haftklebend"
-                                Class="w-full !rounded-xl !p-2" />
-                        </div>
-                    }
-                    else if (f.TypArt == "Bogen" || f.TypArt == "Folie")
-                    {
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Format</label>
-                            <RadzenTextBox @bind-Value="f.Format" Placeholder="A4" Class="w-full !rounded-xl !p-2" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Grammatur</label>
-                            <RadzenTextBox @bind-Value="f.Grammatur" Placeholder="80g" Class="w-full !rounded-xl !p-2" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Oberfläche</label>
-                            <RadzenTextBox @bind-Value="f.Oberflaeche" Placeholder="Matt" Class="w-full !rounded-xl !p-2" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Laufrichtung</label>
-                            <RadzenDropDown @bind-Value="f.Laufrichtung" Data="@LaufrichtungOptions" TextProperty="Text"
-                                ValueProperty="Value" Class="w-full !rounded-xl" />
-                        </div>
-                    }
-                    else if (f.TypArt == "Verpackung")
-                    {
-                        <div class="md:col-span-2 space-y-2">
-                            <label
-                                class="text-xs font-bold uppercase tracking-wider text-slate-400">Verpackungsformat</label>
-                            <RadzenTextBox @bind-Value="f.Verpackungsformat" Placeholder="400x300x200"
-                                Class="w-full !rounded-xl !p-2" />
-                        </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Boden/Deckel</label>
-                            <RadzenTextBox @bind-Value="f.BodenDeckel" Placeholder="Krempel"
-                                Class="w-full !rounded-xl !p-2" />
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="md:col-span-3 py-10 text-center">
-                            <RadzenIcon Icon="tune" Style="font-size: 3rem; color: var(--rz-base-200);" />
-                            <p class="text-slate-400 mt-2 font-medium">Keine zusatzfelder für diese Kategorie</p>
-                        </div>
-                    }
-                </div>
-            </div>
+                                    <!-- Buttons -->
+                                    <div class="flex flex-col md:flex-row items-center justify-end gap-4 pt-4">
+                                        <RadzenButton Variant="Variant.Text" Text="Abbrechen" Click='() => Nav.NavigateTo("/")'
+                                                      ButtonStyle="ButtonStyle.Base" Class="text-slate-500 font-bold" />
+                                        <RadzenButton Text="Produkt jetzt anlegen" Icon="save" Click="Save" ButtonStyle="ButtonStyle.Primary"
+                                                      Size="ButtonSize.Large"
+                                                      Class="!rounded-2xl px-12 h-16 shadow-lg shadow-indigo-600/30 font-black text-lg" />
+                                    </div>
+                                </div>
 
-            <!-- Section 3: Basis-Daten (Für alle Produkte) -->
-            <div
-                class="bg-white dark:bg-slate-900/50 backdrop-blur-sm rounded-[2.5rem] p-8 shadow-xl border border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-4 mb-8">
-                    <div class="w-1.5 h-10 bg-emerald-500 rounded-full"></div>
-                    <h2 class="text-2xl font-black text-slate-800 dark:text-white">Basis-Daten <span
-                            class="text-emerald-500">(Pflicht & Bestände)</span></h2>
-                </div>
+                                <!-- Sidebar Summary -->
+                                <div class="space-y-6">
+                                    @if (!string.IsNullOrEmpty(Message))
+                                    {
+                                        <div class="bg-emerald-500 text-white p-6 rounded-3xl shadow-lg animate-bounce">
+                                            <div class="flex items-center gap-3">
+                                                <RadzenIcon Icon="verified" />
+                                                <span class="font-bold text-lg">@Message</span>
+                                            </div>
+                                        </div>
+                                    }
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Kunde</label>
-                        <RadzenTextBox @bind-Value="f.Kunde" Placeholder="Name des Kunden"
-                            Class="w-full !rounded-xl !p-2" />
-                    </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Lieferant</label>
-                        <RadzenTextBox @bind-Value="f.Lieferant" Placeholder="Name des Lieferanten"
-                            Class="w-full !rounded-xl !p-2" />
-                    </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">EPAL</label>
-                        <RadzenDropDown @bind-Value="f.Epal" Data="@EpalOptions" TextProperty="Text"
-                            ValueProperty="Value" TValue="int?" Class="w-full !rounded-xl" />
-                    </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Aktuelle
-                            Menge</label>
-                        <RadzenNumeric @bind-Value="f.Menge" TValue="int" Class="w-full !rounded-xl !p-2" />
-                    </div>
-                    <div class="space-y-2">
-                        <label
-                            class="text-xs font-bold uppercase tracking-wider text-slate-400 ml-1 text-emerald-600">Mindest
-                            Menge</label>
-                        <RadzenNumeric @bind-Value="f.MindestMenge" TValue="int"
-                            Class="w-full !rounded-xl !p-2 !border-emerald-200" />
-                    </div>
-                </div>
-            </div>
+                                    @if (!string.IsNullOrEmpty(Code))
+                                    {
+                                        <div class="bg-amber-100 border-2 border-amber-300 p-6 rounded-3xl text-amber-900">
+                                            <div class="flex items-start gap-3">
+                                                <RadzenIcon Icon="qr_code_2" Class="mt-1" />
+                                                <div>
+                                                    <p class="font-black leading-tight uppercase text-xs tracking-widest text-amber-600 mb-1">
+                                                        Code-Koppelung aktiv</p>
+                                                        <p class="font-medium text-sm">Der Code <b>@Code</b> wird automatisch mit diesem Produkt
+                                                            verknüpft.</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            }
 
-            <!-- Buttons -->
-            <div class="flex flex-col md:flex-row items-center justify-end gap-4 pt-4">
-                <RadzenButton Variant="Variant.Text" Text="Abbrechen" Click='() => Nav.NavigateTo("/")'
-                    ButtonStyle="ButtonStyle.Base" Class="text-slate-500 font-bold" />
-                <RadzenButton Text="Produkt jetzt anlegen" Icon="save" Click="Save" ButtonStyle="ButtonStyle.Primary"
-                    Size="ButtonSize.Large"
-                    Class="!rounded-2xl px-12 h-16 shadow-lg shadow-indigo-600/30 font-black text-lg" />
-            </div>
-        </div>
+                                            <!-- Live Preview -->
+                                            <div class="bg-slate-900 text-white rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
+                                                <div
+                                                    class="absolute -bottom-10 -right-10 bg-indigo-600/20 w-40 h-40 rounded-full blur-3xl group-hover:bg-indigo-600/40 transition-all duration-500">
+                                                </div>
+                                                <div class="flex items-center justify-between mb-8">
+                                                    <h3 class="text-indigo-400 font-black uppercase text-xs tracking-widest leading-none">Smart Preview
+                                                    </h3>
+                                                    <RadzenBadge Text="Draft" BadgeStyle="BadgeStyle.Secondary" Class="!rounded-full !px-3" />
+                                                </div>
 
-        <!-- Sidebar Summary -->
-        <div class="space-y-6">
-            @if (!string.IsNullOrEmpty(Message))
-            {
-                <div class="bg-emerald-500 text-white p-6 rounded-3xl shadow-lg animate-bounce">
-                    <div class="flex items-center gap-3">
-                        <RadzenIcon Icon="verified" />
-                        <span class="font-bold text-lg">@Message</span>
-                    </div>
-                </div>
-            }
-
-            @if (!string.IsNullOrEmpty(Code))
-            {
-                <div class="bg-amber-100 border-2 border-amber-300 p-6 rounded-3xl text-amber-900">
-                    <div class="flex items-start gap-3">
-                        <RadzenIcon Icon="qr_code_2" Class="mt-1" />
-                        <div>
-                            <p class="font-black leading-tight uppercase text-xs tracking-widest text-amber-600 mb-1">
-                                Code-Koppelung aktiv</p>
-                            <p class="font-medium text-sm">Der Code <b>@Code</b> wird automatisch mit diesem Produkt
-                                verknüpft.</p>
-                        </div>
-                    </div>
-                </div>
-            }
-
-            <!-- Live Preview -->
-            <div class="bg-slate-900 text-white rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
-                <div
-                    class="absolute -bottom-10 -right-10 bg-indigo-600/20 w-40 h-40 rounded-full blur-3xl group-hover:bg-indigo-600/40 transition-all duration-500">
-                </div>
-                <div class="flex items-center justify-between mb-8">
-                    <h3 class="text-indigo-400 font-black uppercase text-xs tracking-widest leading-none">Smart Preview
-                    </h3>
-                    <RadzenBadge Text="Draft" BadgeStyle="BadgeStyle.Secondary" Class="!rounded-full !px-3" />
-                </div>
-
-                <div class="space-y-6">
-                    <div class="space-y-1">
-                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-tighter">Vorschau ID</p>
-                        <p class="text-2xl font-black text-white">#@NextId</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-tighter">Produktbezeichnung
-                        </p>
-                        <p class="text-xl font-bold text-white line-clamp-2">@(!string.IsNullOrEmpty(f.ProductName) ?
-                                                        f.ProductName : "Unbenannt")</p>
-                    </div>
-                    <div class="flex items-center gap-2 pt-4">
-                        <span
-                            class="px-3 py-1 bg-white/10 rounded-lg text-xs font-bold text-indigo-300">@f.TypArt</span>
-                        <span class="px-3 py-1 bg-emerald-500/20 rounded-lg text-xs font-bold text-emerald-400">Bestand:
-                            @f.Menge</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+                                                <div class="space-y-6">
+                                                    <div class="space-y-1">
+                                                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-tighter">Vorschau ID</p>
+                                                        <p class="text-2xl font-black text-white">#@NextId</p>
+                                                    </div>
+                                                    <div class="space-y-1">
+                                                        <p class="text-slate-500 text-[10px] font-bold uppercase tracking-tighter">Produktbezeichnung
+                                                        </p>
+                                                        <p class="text-xl font-bold text-white line-clamp-2">@(!string.IsNullOrEmpty(f.ProductName) ?
+                                                                                        f.ProductName : "Unbenannt")</p>
+                                                        </div>
+                                                        <div class="flex items-center gap-2 pt-4">
+                                                            <span
+                                                            class="px-3 py-1 bg-white/10 rounded-lg text-xs font-bold text-indigo-300">@f.TypArt</span>
+                                                            <span class="px-3 py-1 bg-emerald-500/20 rounded-lg text-xs font-bold text-emerald-400">Bestand:
+                                                                @f.Menge</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
 
 @code {
     [SupplyParameterFromQuery] public string? Code { get; set; }
     private FormModel f = new();
     private string Message = "";
     private string NextId = "Lade...";
+    
     private List<string> Types = new() {
-"Bogen", "Hülle", "Verpackung", "Rolle", "Folie", "Rest",
-"Maschinen", "Auftrag", "Mappe", "Toner", "Tinte Domino",
-"klebstoff", "SP Ware"
-};
+        "Bogen", "Hülle", "Verpackung", "Rolle", "Folie", "Rest",
+        "Maschine", "Auftrag", "Mappe", "Toner", "Tinte Domino",
+        "Klebstoff", "SP Ware"
+    };
+
     private List<string> YesNo = new() { "Nein", "Ja" };
 
+    private List<string> EigenschaftOptions = new() { "haftklebend", "nassklebend" };
+
+    private List<string> OberflaecheOptions = new() { "Offset", "Recycling", "Matt", "Glänzend" };
+
+    private List<string> FormatOptions = new() {
+        "70 x 100 cm", "92 x 65 cm", "64 x 90 cm", "61 x 86 cm", "88 x 63 cm",
+        "50 x 35 cm", "50 x 70 cm", "50 x 65 cm", "45 x 32 cm (SRA3)", "43,5 x 31,5 cm",
+        "44 x 65 cm", "44,8 x 31,8 cm", "46 x 64 cm", "46 x 65 cm", "45 x 64 cm",
+        "48 x 33 cm", "48,8 x 32 cm", "48,8 x 33 cm", "46 x 32 cm", "46 x 33 cm",
+        "43,3 x 31,5 cm", "43,3 x 31,3 cm", "29,7 x 42 cm (A3)", "21 x 29,7 cm (A4)",
+        "21 x 14,8 cm (A5)", "66 x 102 cm", "102 x 72 cm"
+    };
+
     private List<object> LaufrichtungOptions = new() {
-new { Text = "Keine", Value = "" },
-new { Text = "SG / BB", Value = "SG / BB" },
-new { Text = "LG / SB", Value = "LG / SB" }
-};
+        new { Text = "Keine", Value = "" },
+        new { Text = "SG / BB", Value = "SG / BB" },
+        new { Text = "LG / SB", Value = "LG / SB" }
+    };
 
     private List<object> EpalOptions = new() {
-new { Text = "Keine", Value = (int?)null },
-new { Text = "1", Value = (int?)1 }
-};
+        new { Text = "Keine", Value = (int?)null },
+        new { Text = "1", Value = (int?)1 }
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -301,6 +399,7 @@ new { Text = "1", Value = (int?)1 }
         public string Eigenschaft { get; set; } = "";
         public string Verpackungsformat { get; set; } = "";
         public string BodenDeckel { get; set; } = "";
+        public string AuftragsId { get; set; } = "";
     }
 
     private async Task Save()
@@ -308,42 +407,31 @@ new { Text = "1", Value = (int?)1 }
         if (string.IsNullOrWhiteSpace(f.ProductName)) { Message = "Fehler: Name fehlt!"; StateHasChanged(); return; }
 
         var doc = new BsonDocument {
-{ "ProductName", f.ProductName }, { "Art", f.TypArt },
-{ "Lieferant", f.Lieferant }, { "Kunde", f.Kunde },
-{ "Epal", f.Epal.HasValue ? (BsonValue)f.Epal.Value : BsonNull.Value },
-{ "Oberfläche", f.Oberflaeche }, { "Grammatur", f.Grammatur }, { "Format", f.Format },
-{ "Laufrichtung", f.Laufrichtung }, { "Rollenbreite", f.Rollenbreite },
-{ "Aktuelle Menge", f.Menge }, { "Mindest Menge", f.MindestMenge },
-{ "Hüllen Format", f.HuellenFormat }, { "Fenster", f.Fenster }, { "Eigenschaft", f.Eigenschaft },
-{ "Verpackungsformat", f.Verpackungsformat }, { "Boden / Deckel", f.BodenDeckel },
-{ "Is Active", true }, { "letzte Inventur", DateTime.Now }
-};
+            { "ProductName", f.ProductName }, { "Art", f.TypArt },
+            { "Lieferant", f.Lieferant }, { "Kunde", f.Kunde },
+            { "Epal", f.Epal.HasValue ? (BsonValue)f.Epal.Value : BsonNull.Value },
+            { "Oberfläche", f.Oberflaeche }, { "Grammatur", f.Grammatur }, { "Format", f.Format },
+            { "Laufrichtung", f.Laufrichtung }, { "Rollenbreite", f.Rollenbreite },
+            { "Aktuelle Menge", f.Menge }, { "Mindest Menge", f.MindestMenge },
+            { "Hüllen Format", f.HuellenFormat }, { "Fenster", f.Fenster }, { "Eigenschaft", f.Eigenschaft },
+            { "Verpackungsformat", f.Verpackungsformat }, { "Boden / Deckel", f.BodenDeckel },
+            { "Auftrags ID", f.AuftragsId },
+            { "Is Active", true }, { "letzte Inventur", DateTime.Now }
+        };
 
-        // 1. Prüfung auf EXAKTES Duplikat (Bezeichnung + Art + Specs)
+        // 1. Prüfung auf EXAKTES Duplikat
         var exact = await ScannerService.FindExactDuplicateAsync(doc);
         if (exact != null)
         {
             var eid = exact.GetValue("ProductId").AsString;
-            // Wenn Menge > 0, zum bestehenden Produkt addieren
-            if (f.Menge > 0)
-            {
-                // Hier könnten wir MoveStockAsync oder Ähnliches nutzen,
-                // aber da noch kein Platz feststeht, ist es eine generelle Bestandserhöhung.
-                // In diesem System wird der Bestand über die Lagerpositionen berechnet.
-                // Wir navigieren zum Produkt, damit der User es einlagern kann.
-                Message = $"Hinweis: Produkt existiert bereits (ID #{eid}). Bitte buchen Sie die Menge über den Wareneingang ein.";
-            }
-            else
-            {
-                Message = $"Hinweis: Dieses Produkt existiert bereits unter ID #{eid}.";
-            }
+            Message = $"Hinweis: Produkt existiert bereits (ID #{eid}).";
             StateHasChanged();
             await Task.Delay(2000);
             Nav.NavigateTo($"/products/{eid}");
             return;
         }
 
-        // 2. Prüfung auf ÄHNLICHE Namen (Warnung)
+        // 2. Prüfung auf ÄHNLICHE Namen
         var similar = await ScannerService.FindSimilarProductAsync(f.ProductName);
         if (similar != null)
         {
